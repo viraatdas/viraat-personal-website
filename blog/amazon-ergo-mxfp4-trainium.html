@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>What the MXFP4 Amazon-FMR/Ergo Release Reveals About AWS Trainium - Viraat Das</title>
+  <meta name="description" content="Routed experts are 91.85% of the 626 GB Amazon-FMR/Ergo MXFP4 archive, yet only 30.01% of single-token active logical weight bytes. A visual technical breakdown of the ledger, Trainium3 NKI 8x4 layout, and 128-core decode sharding.">
+
+  <link rel="canonical" href="https://www.viraat.dev/blog/amazon-ergo-mxfp4-trainium">
+  <link rel="icon" type="image/jpeg" href="/assets/personal-website-pic.jpeg">
+  <link rel="apple-touch-icon" href="/assets/personal-website-pic.jpeg">
+
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://www.viraat.dev/blog/amazon-ergo-mxfp4-trainium">
+  <meta property="og:title" content="What the MXFP4 Amazon-FMR/Ergo Release Reveals About AWS Trainium">
+  <meta property="og:description" content="Routed experts are 91.85% of the 626 GB MXFP4 archive, yet only 30.01% of one-token active logical weight bytes. A visual breakdown of the ledger, NKI 8x4 layout, and 128-core decode sharding.">
+  <meta property="og:image" content="https://www.viraat.dev/assets/blog/ergo-decode-sharding-static.png">
+
+  <meta property="twitter:card" content="summary_large_image">
+  <meta property="twitter:url" content="https://www.viraat.dev/blog/amazon-ergo-mxfp4-trainium">
+  <meta property="twitter:title" content="What the MXFP4 Amazon-FMR/Ergo Release Reveals About AWS Trainium">
+  <meta property="twitter:description" content="Routed experts are 91.85% of the 626 GB MXFP4 archive, yet only 30.01% of one-token active logical weight bytes.">
+  <meta property="twitter:image" content="https://www.viraat.dev/assets/blog/ergo-decode-sharding-static.png">
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Courier New', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      background: #ffffff;
+      color: #111111;
+      font-size: 14px;
+      line-height: 1.7;
+      padding: 3rem 1.5rem 5rem;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    nav {
+      margin-bottom: 2.75rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      font-size: 13px;
+    }
+
+    nav a {
+      color: #111111;
+      text-decoration: none;
+    }
+
+    nav a:hover {
+      text-decoration: underline;
+    }
+
+    nav .sep {
+      color: #999999;
+    }
+
+    header {
+      margin-bottom: 2.25rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid #e5e5e5;
+    }
+
+    h1 {
+      font-size: 22px;
+      line-height: 1.35;
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+      letter-spacing: -0.01em;
+    }
+
+    .meta {
+      font-size: 12px;
+      color: #666666;
+    }
+
+    h2 {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 2.5rem 0 0.9rem;
+      padding-bottom: 0.35rem;
+      border-bottom: 1px solid #eeeeee;
+    }
+
+    p {
+      margin-bottom: 1.1rem;
+      color: #1f1f1f;
+    }
+
+    a {
+      color: #111111;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    a:hover {
+      color: #1d4ed8;
+    }
+
+    ul {
+      margin: 0.4rem 0 1.2rem 1.25rem;
+    }
+
+    li {
+      margin-bottom: 0.55rem;
+      color: #1f1f1f;
+    }
+
+    code {
+      font-family: inherit;
+      font-size: 0.92em;
+      background: #f5f5f4;
+      border: 1px solid #e7e5e4;
+      border-radius: 3px;
+      padding: 0.08em 0.32em;
+      word-break: break-word;
+    }
+
+    .callout {
+      background: #fafaf9;
+      border-left: 3px solid #111111;
+      padding: 0.9rem 1.1rem;
+      margin: 1.25rem 0 1.5rem;
+      font-size: 13px;
+      color: #333333;
+    }
+
+    .callout strong {
+      color: #111111;
+    }
+
+    figure {
+      margin: 1.75rem 0 2rem;
+      padding: 1rem;
+      background: #fafaf9;
+      border: 1px solid #e5e5e4;
+      border-radius: 6px;
+    }
+
+    figure svg,
+    figure img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 4px;
+      background: #ffffff;
+    }
+
+    figcaption {
+      margin-top: 0.85rem;
+      font-size: 12px;
+      line-height: 1.55;
+      color: #525252;
+    }
+
+    .gif-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .gif-btn {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 0.42rem 0.85rem;
+      border: 1px solid #111111;
+      border-radius: 4px;
+      background: #111111;
+      color: #ffffff;
+      cursor: pointer;
+    }
+
+    .gif-btn:hover {
+      background: #2563eb;
+      border-color: #2563eb;
+    }
+
+    .gif-btn[aria-pressed="true"] {
+      background: #ffffff;
+      color: #111111;
+    }
+
+    .gif-status {
+      font-size: 11.5px;
+      color: #525252;
+    }
+
+    details {
+      margin-top: 0.65rem;
+      font-size: 12px;
+      color: #444444;
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 700;
+      color: #111111;
+    }
+
+    details ol {
+      margin: 0.5rem 0 0 1.25rem;
+      line-height: 1.5;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      margin: 1.35rem 0 1.5rem;
+      border: 1px solid #e5e5e4;
+      border-radius: 6px;
+    }
+
+    table {
+      width: 100%;
+      min-width: 560px;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      background: #ffffff;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 0.55rem 0.65rem;
+      border-bottom: 1px solid #eeeeee;
+      vertical-align: top;
+    }
+
+    th {
+      background: #fafaf9;
+      font-weight: 700;
+      color: #111111;
+      white-space: nowrap;
+    }
+
+    td.num, th.num {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+      background: #fafaf9;
+      font-weight: 700;
+    }
+
+    footer {
+      margin-top: 3rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid #e5e5e5;
+      font-size: 12px;
+      color: #666666;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 1.75rem 1rem 3.5rem;
+        font-size: 13.5px;
+      }
+
+      h1 {
+        font-size: 19px;
+      }
+
+      figure {
+        padding: 0.75rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav>
+      <a href="/">about</a>
+      <span class="sep">/</span>
+      <span>blog</span>
+    </nav>
+
+    <header>
+      <h1>What the MXFP4 Amazon-FMR/Ergo Release Reveals About AWS Trainium</h1>
+      <div class="meta">December 1, 2026 &middot; Viraat Das &middot; Hardware &amp; Systems Note</div>
+    </header>
+
+    <article>
+      <p>
+        Routed experts account for <strong>91.85%</strong> of the <strong>625.99 GB</strong> (<code>583.00 GiB</code>)
+        <a href="https://huggingface.co/Amazon-FMR/Ergo" target="_blank" rel="noopener">Amazon-FMR/Ergo</a> MXFP4 checkpoint,
+        yet under single-token logical weight accounting they make up only <strong>30.01%</strong> of the weight bytes active per generated token.
+        The other <strong>69.99%</strong> sits in unquantized BF16 and FP32 layers: attention projections (<strong>32.28%</strong>) and the single always-active BF16 shared expert (<strong>28.25%</strong>) are each comparable to or larger than all eight selected MXFP4 routed experts combined.
+      </p>
+
+      <p>
+        For hardware engineers, that split reframes low-batch decode optimization. Quantizing the 256 routed experts from BF16 to MXFP4 shrinks them 3.76x, fitting the 1.1T-parameter model onto one 16-chip AWS <code>trn3.48xlarge</code> with headroom for 1M-token KV caches. Past that point, further bit reduction on routed experts alone hits diminishing returns at small batch sizes unless attention, the shared expert, and the 262K-vocabulary output head are compressed too.
+      </p>
+
+      <!-- Inline Diagram 1: 91.85% Archive vs 30.01% One-Token Active & 272 vs 256 MiB -->
+      <figure>
+        <svg viewBox="0 0 680 348" role="img" aria-labelledby="fig1-title fig1-desc" xmlns="http://www.w3.org/2000/svg">
+          <title id="fig1-title">MXFP4 Archive Share vs. Single-Token Active Logical Weight Bytes</title>
+          <desc id="fig1-desc">Stacked bar chart showing routed experts at 91.85% of the 625.99 GB archive flipping to 30.01% (16.734 GiB) of single-token active logical weight bytes, compared with 32.28% BF16 attention (18.000 GiB) and 28.25% BF16 shared expert (15.750 GiB). A lower comparison bar contrasts 272 MiB per MoE layer for top-8 routed experts against 256 MiB per MoE layer for the single always-active BF16 shared expert.</desc>
+
+          <rect x="0" y="0" width="680" height="348" fill="#ffffff"/>
+
+          <text x="16" y="26" font-family="ui-monospace, 'Courier New', monospace" font-size="13" font-weight="700" fill="#0f172a">Archive Footprint vs. Single-Token Active Logical Weights (MXFP4)</text>
+
+          <!-- Bar 1: Archive -->
+          <text x="16" y="56" font-family="ui-monospace, 'Courier New', monospace" font-size="11.5" font-weight="700" fill="#1e293b">1. Indexed Archive (625.99 GB / 583.00 GiB)</text>
+          <rect x="16" y="65" width="595" height="34" rx="3" fill="#2563eb"/>
+          <rect x="611" y="65" width="53" height="34" rx="3" fill="#ea580c"/>
+          <text x="26" y="86" font-family="ui-monospace, 'Courier New', monospace" font-size="11.5" font-weight="700" fill="#ffffff">Routed Experts (MXFP4 + scales): 91.85% (575.0 GB)</text>
+          <text x="637" y="114" text-anchor="end" font-family="ui-monospace, 'Courier New', monospace" font-size="10.5" fill="#c2410c" font-weight="700">Native BF16/F32: 8.15% (51.0 GB)</text>
+
+          <!-- Bar 2: Single-Token Active -->
+          <text x="16" y="142" font-family="ui-monospace, 'Courier New', monospace" font-size="11.5" font-weight="700" fill="#1e293b">2. Single-Token Logical Active Weights (55.76 GiB / 59.87 GB)</text>
+          <!-- widths sum to 648: 30.01%=194, 32.28%=209, 28.25%=183, 7.17%=46, 2.29%=16 -->
+          <rect x="16" y="151" width="194" height="34" rx="3" fill="#2563eb"/>
+          <rect x="210" y="151" width="209" height="34" fill="#ea580c"/>
+          <rect x="419" y="151" width="183" height="34" fill="#f59e0b"/>
+          <rect x="602" y="151" width="46" height="34" fill="#64748b"/>
+          <rect x="648" y="151" width="16" height="34" rx="2" fill="#94a3b8"/>
+
+          <text x="24" y="172" font-family="ui-monospace, 'Courier New', monospace" font-size="10.5" font-weight="700" fill="#ffffff">Top-8 Routed 30.0%</text>
+          <text x="220" y="172" font-family="ui-monospace, 'Courier New', monospace" font-size="10.5" font-weight="700" fill="#ffffff">BF16 Attention 32.3%</text>
+          <text x="429" y="172" font-family="ui-monospace, 'Courier New', monospace" font-size="10.5" font-weight="700" fill="#111111">Shared BF16 28.3%</text>
+
+          <!-- Legend for Bar 2 -->
+          <rect x="16" y="196" width="10" height="10" rx="2" fill="#2563eb"/>
+          <text x="30" y="205" font-family="ui-monospace, 'Courier New', monospace" font-size="10" fill="#334155">Routed (16.73 GiB)</text>
+          <rect x="166" y="196" width="10" height="10" rx="2" fill="#ea580c"/>
+          <text x="180" y="205" font-family="ui-monospace, 'Courier New', monospace" font-size="10" fill="#334155">Attention (18.00 GiB)</text>
+          <rect x="338" y="196" width="10" height="10" rx="2" fill="#f59e0b"/>
+          <text x="352" y="205" font-family="ui-monospace, 'Courier New', monospace" font-size="10" fill="#334155">Shared (15.75 GiB)</text>
+          <rect x="488" y="196" width="10" height="10" rx="2" fill="#64748b"/>
+          <text x="502" y="205" font-family="ui-monospace, 'Courier New', monospace" font-size="10" fill="#334155">Head+L0+norms (5.28 GiB)</text>
+
+          <!-- Divider -->
+          <line x1="16" y1="226" x2="664" y2="226" stroke="#e2e8f0" stroke-width="1"/>
+
+          <!-- Per-MoE-Layer Comparison: 272 MiB vs 256 MiB -->
+          <text x="16" y="250" font-family="ui-monospace, 'Courier New', monospace" font-size="11.5" font-weight="700" fill="#1e293b">3. Per MoE Layer (1 Token): Top-8 Routed Experts vs. 1 Shared Expert</text>
+
+          <text x="16" y="276" font-family="ui-monospace, 'Courier New', monospace" font-size="11" fill="#334155">8 selected MXFP4 routed experts (8 x 34 MiB)</text>
+          <rect x="318" y="263" width="272" height="20" rx="3" fill="#2563eb"/>
+          <text x="598" y="277" font-family="ui-monospace, 'Courier New', monospace" font-size="11" font-weight="700" fill="#1d4ed8">272 MiB</text>
+
+          <text x="16" y="308" font-family="ui-monospace, 'Courier New', monospace" font-size="11" fill="#334155">1 always-active BF16 shared expert</text>
+          <rect x="318" y="295" width="256" height="20" rx="3" fill="#f59e0b"/>
+          <text x="582" y="309" font-family="ui-monospace, 'Courier New', monospace" font-size="11" font-weight="700" fill="#b45309">256 MiB (94.1%)</text>
+
+          <text x="16" y="336" font-family="ui-monospace, 'Courier New', monospace" font-size="10" fill="#64748b">Logical weight bytes under single-token accounting (not measured HBM traffic or a speed forecast).</text>
+        </svg>
+        <figcaption>
+          <strong>Figure 1.</strong> Archive weight share versus single-token active logical weight footprint in <code>Amazon-FMR/Ergo</code> (MXFP4). Quantizing only the 256 routed experts leaves 69.99% of single-token active weight bytes in unquantized BF16/FP32 layers.
+        </figcaption>
+      </figure>
+
+      <h2>1. Checkpoint Ledger: 17 Bytes per 32 Weights</h2>
+
+      <p>
+        Ergo is a 64-layer MoE transformer (<code>hidden_size = 8,192</code>, <code>vocab_size = 262,144</code>, untied embeddings): 1 dense ReLU&sup2; layer (<code>intermediate = 32,768</code>) plus 63 MoE layers with 256 non-gated ReLU&sup2; routed experts (<code>intermediate = 4,096</code>, top-8 routing) and 1 shared ReLU&sup2; expert (<code>intermediate = 8,192</code>), paired with GQA attention (64 query / 8 KV heads, <code>head_dim = 128</code>, 48 local 512-token sliding-window layers, 16 global NoPE layers) (<a href="https://huggingface.co/Amazon-FMR/Ergo/blob/5700ec7df58ec686f71aff5705e640c03aa530f9/config.json" target="_blank" rel="noopener">HF config.json</a>).
+      </p>
+
+      <p>
+        Only the 256 routed experts (<code>layers.{1..63}.feed_forward.{up_proj,down_proj}</code>) are quantized. Each 32-element block along the input dimension stores <strong>17 bytes</strong>: 16 <code>uint8</code> bytes holding 32 packed 4-bit E2M1 weights plus 1 <code>uint8</code> UE8M0 scale byte (4.25 bits/weight). Summing every tensor from the published index and upstream SGLang converter/loader reconciles the indexed payload to the exact byte (<a href="https://huggingface.co/Amazon-FMR/Ergo/blob/5700ec7df58ec686f71aff5705e640c03aa530f9/model.safetensors.index.json" target="_blank" rel="noopener">HF index.json</a>, <a href="https://github.com/JustinTong0323/sglang/blob/f27c133cb24dbfc9c139628b81582212ff533d83/python/sglang/quantize_ergo_checkpoint.py#L85-L116" target="_blank" rel="noopener">quantize_ergo_checkpoint.py</a>, <a href="https://github.com/JustinTong0323/sglang/blob/f27c133cb24dbfc9c139628b81582212ff533d83/python/sglang/srt/layers/quantization/mxfp4.py#L227-L255" target="_blank" rel="noopener">mxfp4.py</a>, <a href="https://github.com/JustinTong0323/sglang/blob/f27c133cb24dbfc9c139628b81582212ff533d83/python/sglang/srt/models/ergo.py#L383-L465" target="_blank" rel="noopener">ergo.py</a>):
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tensor Group</th>
+              <th>Format</th>
+              <th class="num">Exact Archive Bytes</th>
+              <th class="num">Archive %</th>
+              <th class="num">1-Token Active</th>
+              <th class="num">Active %</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Routed experts (<code>up_proj</code>/<code>down_proj</code> + <code>_scale</code>, 63L &times; 256E)</td>
+              <td><code>U8</code> E2M1 + <code>U8</code> UE8M0 (17 B / 32)</td>
+              <td class="num">574,988,746,752</td>
+              <td class="num">91.85%</td>
+              <td class="num">16.734 GiB</td>
+              <td class="num">30.01%</td>
+            </tr>
+            <tr>
+              <td>Attention (<code>wqkv</code>, <code>wo</code>, 64L)</td>
+              <td><code>BF16</code></td>
+              <td class="num">19,327,352,832</td>
+              <td class="num">3.09%</td>
+              <td class="num">18.000 GiB</td>
+              <td class="num">32.28%</td>
+            </tr>
+            <tr>
+              <td>Shared expert (<code>shared_up</code>, <code>shared_down</code>, 63L)</td>
+              <td><code>BF16</code></td>
+              <td class="num">16,911,433,728</td>
+              <td class="num">2.70%</td>
+              <td class="num">15.750 GiB</td>
+              <td class="num">28.25%</td>
+            </tr>
+            <tr>
+              <td>Output head (<code>output.weight</code>)</td>
+              <td><code>BF16</code></td>
+              <td class="num">4,294,967,296</td>
+              <td class="num">0.69%</td>
+              <td class="num">4.000 GiB</td>
+              <td class="num">7.17%</td>
+            </tr>
+            <tr>
+              <td>Dense L0 + router <code>gate_kernel</code></td>
+              <td><code>BF16</code></td>
+              <td class="num">1,337,982,976</td>
+              <td class="num">0.21%</td>
+              <td class="num">1.246 GiB</td>
+              <td class="num">2.23%</td>
+            </tr>
+            <tr>
+              <td><code>tok_embeddings</code> (8.00 GiB) + norms, scales, <code>router_bias</code></td>
+              <td><code>F32</code></td>
+              <td class="num">9,133,227,008</td>
+              <td class="num">1.46%</td>
+              <td class="num">0.029 GiB</td>
+              <td class="num">0.05%</td>
+            </tr>
+            <tr>
+              <td>Indexed payload total</td>
+              <td>Mixed</td>
+              <td class="num">625,993,710,592 (583.00 GiB)</td>
+              <td class="num">100.00%</td>
+              <td class="num">55.760 GiB</td>
+              <td class="num">100.00%</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>
+        The 65 <code>.safetensors</code> files sum to <code>626,061,868,552</code> bytes (<strong>626.06 GB</strong> / <strong>583.07 GiB</strong>), <code>68,157,960</code> bytes (<code>65 &times; (1 MiB + 8 B)</code>) above the indexed payload, though aggregate file sizes alone do not verify per-shard headers. Against BF16 (<code>2,215,668,481,024</code> indexed bytes, whose non-routed BF16 and F32 counts match MXFP4 and MXFP8), the 51.00 GB (<code>47.50 GiB</code>) native core holds overall compression to <strong>3.54x</strong> rather than 3.76x.
+      </p>
+
+      <div class="callout">
+        <strong>Accounting bound:</strong> 55.760 GiB (including 272 MiB/layer top-8 routed vs. 256 MiB/layer BF16 shared) is single-token logical weight footprint, not measured HBM traffic or a speed forecast. Larger decode batches activate more distinct routed experts per step while amortizing dense and shared weights, prefill is compute-dominated, and long contexts add KV-cache traffic (64 KiB/token BF16 or 32 KiB/token FP8 across the 16 global layers).
+      </div>
+
+      <h2>2. Archival MXFP4 vs. Trainium3's On-Chip Datapath</h2>
+
+      <p>
+        A Trainium3 chip packs <strong>8 NeuronCore-v4</strong> compute cores across <strong>4 HBM3e stacks</strong> (144 GiB, 4.9 TB/s per chip; each 36 GiB stack is shared by two cores). Each core has software-managed on-chip SRAM arranged in 128 parallel partition lanes: a <strong>32 MiB State Buffer (SBUF)</strong> for working tiles and a <strong>2 MiB Partial Sum buffer (PSUM)</strong> where the 128&times;128 systolic <strong>Tensor Engine (TensorE)</strong> accumulates matrix-multiply outputs (<a href="https://awsdocs-neuron.readthedocs-hosted.com/en/latest/about-neuron/arch/neuron-hardware/trainium3.html" target="_blank" rel="noopener">Trainium3 Architecture</a>, <a href="https://awsdocs-neuron.readthedocs-hosted.com/en/latest/nki/guides/architecture/trainium3_arch.html" target="_blank" rel="noopener">Trainium3 NKI Guide</a>).
+      </p>
+
+      <p>
+        In the Hugging Face archive, routed weights use linear 1D blocks of 32 elements along <code>in</code>: <code>up_proj</code> is <code>[256, 4096, 4096]</code> <code>U8</code> with <code>[256, 4096, 256]</code> <code>U8</code> scales, and <code>down_proj</code> is <code>[256, 8192, 2048]</code> <code>U8</code> with <code>[256, 8192, 128]</code> <code>U8</code> scales (<a href="https://github.com/JustinTong0323/sglang/blob/f27c133cb24dbfc9c139628b81582212ff533d83/python/sglang/quantize_ergo_checkpoint.py#L96-L116" target="_blank" rel="noopener">quantize_ergo_checkpoint.py</a>).
+      </p>
+
+      <!-- Inline Diagram 2: Archival 1D 17B/32 vs Trainium3 NKI 8x4 SBUF Layout -->
+      <figure>
+        <svg viewBox="0 0 680 276" role="img" aria-labelledby="fig2-title fig2-desc" xmlns="http://www.w3.org/2000/svg">
+          <title id="fig2-title">Archival 1D MXFP4 Block vs. Trainium3 NKI nc_matmul_mx 8x4 SBUF Layout</title>
+          <desc id="fig2-desc">Two-panel schematic comparing the Hugging Face archival MXFP4 format (16 packed U8 bytes for 32 contiguous E2M1 weights plus 1 UE8M0 scale byte along the input dimension) against Trainium3's NKI nc_matmul_mx destination layout in SBUF (8 partitions by 4 packed elements per scaling group, quadrant-aligned 4-partition E8M0 scale bands, feeding TensorE to PSUM).</desc>
+
+          <rect x="0" y="0" width="680" height="276" fill="#ffffff"/>
+          <text x="16" y="24" font-family="ui-monospace, 'Courier New', monospace" font-size="12.5" font-weight="700" fill="#0f172a">Archival 1D Block (17 B / 32) vs. NKI nc_matmul_mx Destination Layout</text>
+
+          <!-- Left Panel: Archival -->
+          <rect x="16" y="38" width="292" height="200" rx="5" fill="#fafaf9" stroke="#cbd5e1"/>
+          <text x="28" y="58" font-family="ui-monospace, 'Courier New', monospace" font-size="11.5" font-weight="700" fill="#0f172a">Hugging Face Archive (1D along in)</text>
+          <text x="28" y="75" font-family="ui-monospace, 'Courier New', monospace" font-size="10" fill="#475569">32 contiguous weights = 17 bytes (4.25 b/w)</text>
+
+          <!-- 16 packed bytes -->
+          <rect x="28" y="92" width="212" height="30" rx="3" fill="#dbeafe" stroke="#2563eb"/>
+          <text x="134" y="111" text-anchor="middle" font-family="ui-monospace, 'Courier New', monospace" font-size="10.5" font-weight="700" fill="#1d4ed8">16 B U8 (32 x E2M1)</text>
+          <rect x="246" y="92" width="50" height="30" rx="3" fill="#ffedd5" stroke="#ea580c"/>
+          <text x="271" y="111" text-anchor="middle" font-family="ui-monospace, 'Courier New', monospace" font-size="10" font-weight="700" fill="#c2410c">1 B</text>
+          <text x="271" y="135" text-anchor="middle" font-family="ui-monospace, 'Courier New', monospace" font-size="9.5" fill="#c2410c">UE8M0</text>
+
+          <text x="28" y="160" font-family="ui-monospace, 'Courier New', monospace" font-size="10" fill="#334155">up_proj:   [256, 4096, 4096] U8</text>
+          <text x="28" y="176" font-family="ui-monospace, 'Courier New', monospace" font-size="10" fill="#334155">up_scale:  [256, 4096,  256] U8</text>
+          <text x="28" y="196" font-family="ui-monospace, 'Courier New', monospace" font-size="10" fill="#334155">down_proj: [256, 8192, 2048] U8</text>
+          <text x="28" y="212" font-family="ui-monospace, 'Courier New', monospace" font-size="10" fill="#334155">dn_scale:  [256, 8192,  128] U8</text>
+
+          <!-- Center Arrow -->
+          <line x1="316" y1="138" x2="356" y2="138" stroke="#334155" stroke-width="2"/>
+          <polygon points="354,132 365,138 354,144" fill="#334155"/>
+          <text x="340" y="122" text-anchor="middle" font-family="ui-monospace, 'Courier New', monospace" font-size="9.5" font-weight="700" fill="#334155">Lossless</text>
+          <text x="340" y="158" text-anchor="middle" font-family="ui-monospace, 'Courier New', monospace" font-size="9.5" fill="#475569">repack</text>
+
+          <!-- Right Panel: NKI SBUF -->
+          <rect x="372" y="38" width="292" height="200" rx="5" fill="#fafaf9" stroke="#cbd5e1"/>
+          <text x="384" y="58" font-family="ui-monospace, 'Courier New', monospace" font-size="11.5" font-weight="700" fill="#0f172a">Trainium3 SBUF (NKI ISA Target)</text>
+          <text x="384" y="75" font-family="ui-monospace, 'Courier New', monospace" font-size="10" fill="#475569">2D group: 8 partitions x 4 elems/partition</text>
+
+          <!-- 8x4 tile box -->
+          <rect x="384" y="90" width="118" height="68" rx="3" fill="#dbeafe" stroke="#2563eb"/>
+          <text x="443" y="114" text-anchor="middle" font-family="ui-monospace, 'Courier New', monospace" font-size="10" font-weight="700" fill="#1d4ed8">float4_e2m1fn_x4</text>
+          <text x="443" y="130" text-anchor="middle" font-family="ui-monospace, 'Courier New', monospace" font-size="9.5" fill="#1e3a8a">8 part. x 4 elems</text>
+          <text x="443" y="146" text-anchor="middle" font-family="ui-monospace, 'Courier New', monospace" font-size="9.5" fill="#1e3a8a">(32-elem MX group)</text>
+
+          <!-- Scale quadrant box -->
+          <rect x="514" y="90" width="138" height="68" rx="3" fill="#ffedd5" stroke="#ea580c"/>
+          <text x="583" y="114" text-anchor="middle" font-family="ui-monospace, 'Courier New', monospace" font-size="10" font-weight="700" fill="#c2410c">E8M0 Scale Band</text>
+          <text x="583" y="130" text-anchor="middle" font-family="ui-monospace, 'Courier New', monospace" font-size="9.5" fill="#9a3412">4-part. bands at</text>
+          <text x="583" y="146" text-anchor="middle" font-family="ui-monospace, 'Courier New', monospace" font-size="9.5" fill="#9a3412">quadrant off. 0/4/8/12</text>
+
+          <!-- Datapath box -->
+          <rect x="384" y="172" width="268" height="50" rx="3" fill="#ffffff" stroke="#94a3b8"/>
+          <text x="518" y="192" text-anchor="middle" font-family="ui-monospace, 'Courier New', monospace" font-size="10" font-weight="700" fill="#0f172a">SBUF (32 MiB) -&gt; TensorE (128x128)</text>
+          <text x="518" y="209" text-anchor="middle" font-family="ui-monospace, 'Courier New', monospace" font-size="9.5" fill="#475569">nc_matmul_mx (MXFP8 act x MXFP4 wt) -&gt; PSUM (2 MiB)</text>
+
+          <text x="16" y="254" font-family="ui-monospace, 'Courier New', monospace" font-size="9.5" fill="#64748b">ISA specifies the destination SBUF layout; public sglang-neuron requires offline packing,</text>
+          <text x="16" y="268" font-family="ui-monospace, 'Courier New', monospace" font-size="9.5" fill="#64748b">though the ISA alone does not prove offline packing is the only route or every swizzle is offline.</text>
+        </svg>
+        <figcaption>
+          <strong>Figure 2.</strong> The 17-byte OCP MXFP4 block in Hugging Face shards versus Trainium3's 2D 8-partition &times; 4-element SBUF layout for <code>nki.isa.nc_matmul_mx</code>.
+        </figcaption>
+      </figure>
+
+      <p>
+        Trainium3's <a href="https://awsdocs-neuron.readthedocs-hosted.com/en/latest/nki/api/generated/nki.isa.nc_matmul_mx.html" target="_blank" rel="noopener"><code>nki.isa.nc_matmul_mx</code></a> instruction expects 4-packed operands in SBUF (<code>float4_e2m1fn_x4</code> weights and <code>float8_e4m3fn_x4</code> / <code>float8_e5m2_x4</code> activations, which <a href="https://awsdocs-neuron.readthedocs-hosted.com/en/latest/nki/api/generated/nki.isa.quantize_mx.html" target="_blank" rel="noopener"><code>nki.isa.quantize_mx</code></a> can produce online on the Vector Engine), with 8-partition &times; 4-element scaling groups and E8M0 scales placed in 4-partition bands at offset <code>0, 4, 8, or 12</code> inside each 32-partition SBUF quadrant. Because both formats share the same 32-element E2M1 + E8M0 math, repacking is lossless without requantization. The public <code>sglang-neuron</code> recipe requires offline packing (<code>pack_model</code> on every node, plus <code>pack_dec</code> on disaggregated decode nodes) before launch (<a href="https://github.com/sgl-project/sglang/blob/259ec905f8f15168f92e4bd61d6fb9ed847f9130/docs/cookbook/autoregressive/Amazon/Ergo.mdx#L537-L555" target="_blank" rel="noopener">Ergo.mdx</a>). <em>Bound:</em> the NKI ISA defines the destination SBUF layout TensorE consumes, explaining why a layout transform is needed, but does not alone prove offline packing is the only route or that every swizzle happens offline.
+      </p>
+
+      <h2>3. Prefill vs. Low-Slot Decode on 128 Compute Ranks and 64 HBM Stacks</h2>
+
+      <p>
+        LLM serving splits into <strong>prefill</strong> (parallel prompt ingestion, typically compute-bound) and <strong>decode</strong> (sequential token generation, typically memory-bandwidth-bound at small batches). On a 16-chip <code>trn3.48xlarge</code>, <code>sglang-neuron</code> runs <strong>128 physical NeuronCore-v4 compute ranks</strong> (<code>--tp-size 128</code> at <code>LNC=1</code>) over <strong>64 HBM3e stacks/domains</strong> (2,304 GiB total; 18 GiB budget per rank) (<a href="https://github.com/sgl-project/sglang/blob/259ec905f8f15168f92e4bd61d6fb9ed847f9130/docs/cookbook/autoregressive/Amazon/Ergo.mdx#L529" target="_blank" rel="noopener">Ergo.mdx</a>).
+      </p>
+
+      <!-- Animated GIF Figure with user-initiated playback and reduced-motion support -->
+      <figure>
+        <div class="gif-toolbar">
+          <button type="button" class="gif-btn" id="gif-toggle" aria-pressed="false" aria-controls="decode-schematic">
+            Play animation (8-frame GIF)
+          </button>
+          <span class="gif-status" id="gif-status">Showing static poster (click to play loop)</span>
+        </div>
+
+        <img
+          id="decode-schematic"
+          src="/assets/blog/ergo-decode-sharding-static.png"
+          data-static="/assets/blog/ergo-decode-sharding-static.png"
+          data-gif="/assets/blog/ergo-decode-sharding.gif"
+          alt="Schematic comparing whole-expert EP at B=1 (at most 8 of 128 compute ranks active on routed GEMMs) against pack_dec 128-way expert tensor parallelism (all 128 compute ranks across 16 Trainium3 chips and 64 HBM3e stacks active with a 272 KiB ideal share per rank)."
+          width="880"
+          height="550"
+        >
+
+        <figcaption>
+          <strong>Figure 3.</strong> Animated comparison of routed-expert placement on <code>trn3.48xlarge</code> (16 Trainium3 chips, 128 physical NeuronCore-v4 compute ranks, 64 HBM3e stacks). Click <em>Play animation</em> to step through B=1 whole-expert EP versus <code>pack_dec</code> 128-way expert-TP.
+          <details>
+            <summary>Text transcript of all 8 animation frames</summary>
+            <ol>
+              <li>Single-token decode (B=1): one token enters an MoE layer.</li>
+              <li>Router picks 8 of 256 MXFP4 experts (34 MiB each = 272 MiB).</li>
+              <li>Whole-expert EP: at most 8 of 128 compute ranks run routed GEMMs.</li>
+              <li>Result at B=1: 120 of 128 compute ranks sit idle on routed work.</li>
+              <li>Disaggregated decode (&le;32 configured slots): <code>pack_dec</code> active.</li>
+              <li>Router picks the same 8 of 256 experts (272 MiB logical total).</li>
+              <li>Expert-TP: every expert is split 128 ways (272 KiB ideal share / rank before alignment/padding).</li>
+              <li>Result: all 128 compute ranks (across 64 HBM3e stacks) stay active on routed work.</li>
+            </ol>
+          </details>
+        </figcaption>
+      </figure>
+
+      <p>
+        On disaggregated decode nodes configured with <strong>at most 32 slots</strong>, <code>sglang-neuron</code> activates <code>pack_dec</code>, splitting <em>every</em> routed expert across all 128 compute ranks (<strong>272 KiB</strong> ideal share per rank for a 34 MiB expert, before padding) (<a href="https://github.com/sgl-project/sglang/blob/259ec905f8f15168f92e4bd61d6fb9ed847f9130/docs/cookbook/autoregressive/Amazon/Ergo.mdx#L547-L553" target="_blank" rel="noopener">Ergo.mdx</a>). At batch size <code>B=1</code>, whole-expert EP with top-8 routing engages <strong>at most 8 owner ranks</strong> for routed GEMMs, leaving the other 120 compute ranks idle on routed work. At 32 concurrent tokens, distinct routing can engage many more ranks, so <code>&le; 32</code> is a configured-slot threshold rather than a measured active batch, and expert sharding is motivated by rank load balance rather than SBUF capacity (since an expert can be tiled through SBUF).
+      </p>
+
+      <p>
+        SemiAnalysis's public <a href="https://newsletter.semianalysis.com/p/trainium3-inferencex" target="_blank" rel="noopener">Trainium3 InferenceX / UBenchX report</a> (Nov 27, 2026; public text through Node-Level Topology) adds two relevant hardware measurements:
+      </p>
+
+      <ul>
+        <li><strong>Power throttling favors MXFP4 over MXFP8:</strong> TensorE rates both at 2,517 TFLOPS/chip (upconverting MXFP4 to MXFP8), yet full-chip UBenchX tests (<code>(M, N) = (128, 512)</code>, 8 cores active) measured <strong>~90% MFU for MXFP4</strong> vs. <strong>68.6% MFU for MXFP8</strong>.</li>
+        <li><strong>Topology trade-offs (different model scope):</strong> Multi-user <strong>GLM-5.3</strong> on standard <code>trn3.48xlarge</code> uses 16-stage pipelined prefill (keeping collectives intra-chip) and 128-rank <code>LNC=1</code> EP decode (2 experts/core), while Gen2 single-plane switches (<strong>Trainium3n</strong>) raise large-message all-to-all bandwidth <strong>2.8x</strong> over Gen1 dual-plane switches. <em>Bound:</em> these measure synthetic GEMMs and GLM-5.3, not Ergo.</li>
+      </ul>
+
+      <h2>Public-Source Limitation</h2>
+
+      <p>
+        As of December 1, 2026, public <a href="https://github.com/sgl-project/sglang-neuron" target="_blank" rel="noopener"><code>sgl-project/sglang-neuron</code></a> (<code>main</code> at <code>4e2432622b</code>) contains no <code>sglang_neuron/models/ergo</code> module, Ergo branch, or Ergo PR. All <code>pack_model</code> and <code>pack_dec</code> behavior above is cited from <code>Ergo.mdx</code>; base-pack rank placement and exact collectives remain unverified until that source is published.
+      </p>
+    </article>
+
+    <footer>
+      <a href="/">&larr; Back to viraat.dev</a>
+      <span>viraat.dev/blog/amazon-ergo-mxfp4-trainium</span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var btn = document.getElementById('gif-toggle');
+      var img = document.getElementById('decode-schematic');
+      var status = document.getElementById('gif-status');
+      if (!btn || !img || !status) return;
+
+      var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reducedMotion) {
+        status.textContent = 'Reduced motion enabled: showing static poster (click to play)';
+      }
+
+      var playing = false;
+      btn.addEventListener('click', function () {
+        playing = !playing;
+        if (playing) {
+          img.src = img.getAttribute('data-gif') + '?t=' + Date.now();
+          btn.setAttribute('aria-pressed', 'true');
+          btn.textContent = 'Pause (show static)';
+          status.textContent = 'Playing 8-frame GIF loop';
+        } else {
+          img.src = img.getAttribute('data-static');
+          btn.setAttribute('aria-pressed', 'false');
+          btn.textContent = 'Play animation (8-frame GIF)';
+          status.textContent = reducedMotion
+            ? 'Reduced motion enabled: showing static poster (click to play)'
+            : 'Paused on static poster (click to play loop)';
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

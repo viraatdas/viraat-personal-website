@@ -13,6 +13,7 @@
       "has": [{ "type": "host", "value": "bigthots.viraat.dev" }],
       "destination": "/big-thots.html"
     },
+    { "source": "/blog/amazon-ergo-mxfp4-trainium", "destination": "/blog/amazon-ergo-mxfp4-trainium.html" },
     { "source": "/picking-locks", "destination": "/picking-locks.html" },
     { "source": "/noise-canceling", "destination": "/noise-canceling.html" },
     { "source": "/black-hole", "destination": "/black-hole.html" },
