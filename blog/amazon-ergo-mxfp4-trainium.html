@@ -488,6 +488,33 @@
     .arch-stage.acc { background: #fff7ed; border-color: #fdba74; }
     .arch-arrow { text-align: center; font-size: 11.5px; color: #64748b; line-height: 1; }
 
+    /* Compact launch disclosure grid */
+    .launch-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.65rem;
+      margin: 1rem 0 1.2rem;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    .launch-card {
+      background: #fafaf9;
+      border: 1px solid #e2e8f0;
+      border-radius: 5px;
+      padding: 0.65rem 0.75rem;
+      font-size: 13px;
+      line-height: 1.4;
+      color: #334155;
+    }
+    .launch-card strong {
+      display: block;
+      font-size: 13px;
+      color: #0f172a;
+      margin-bottom: 0.2rem;
+    }
+    .launch-card.trn { border-left: 3px solid #2563eb; }
+    .launch-card.sram { border-left: 3px solid #ea580c; }
+    .launch-card.gpu { border-left: 3px solid #64748b; }
+
     /* Best-case side-by-side synthesis */
     .case-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; margin: 1.25rem 0 1.5rem; }
     .case-card {
@@ -595,7 +622,7 @@
       figcaption { font-size: 15px; }
       figure { padding: 0.75rem; }
       .vis-card { padding: 0.8rem; }
-      .key-grid, .pack-cols, .shard-cols, .arch-cols, .case-grid, .sm-grid { grid-template-columns: 1fr; }
+      .key-grid, .pack-cols, .shard-cols, .arch-cols, .case-grid, .sm-grid, .launch-grid { grid-template-columns: 1fr; }
       .sys-flow { grid-template-columns: 1fr; gap: 0.3rem; }
       .sys-arr { transform: rotate(90deg); height: 18px; }
       .chips-grid { grid-template-columns: repeat(2, 1fr); }
@@ -632,6 +659,39 @@
       <p>
         Everything below comes from reconstructing the exact byte ledger from Hugging Face's published checkpoint metadata, checking the upstream SGLang converter and AWS Neuron instruction specs, and testing vendor speed claims against physical memory bounds. The full byte ledger, hardware spec table, and source provenance live in <a href="#methods">Methods</a> at the bottom.
       </p>
+
+      <h2 id="amazon-launch">Where Trainium Enters Ergo</h2>
+
+      <p>
+        Amazon's December 1 launch posts (<a href="https://www.aboutamazon.com/amazon-ergo" target="_blank" rel="noopener">Introducing Amazon Ergo</a> and <a href="https://www.aboutamazon.com/news/aws/aws-trainium3sr-ai-inference-chip" target="_blank" rel="noopener">AWS Trainium3SR</a>) draw a clear line around where Trainium actually participates. Standard Bedrock pricing is <strong>$1/M input tokens</strong>, <strong>$0.03/M cached input tokens</strong>, and <strong>$3/M output tokens</strong> (corroborated on the <a href="https://aws.amazon.com/products/ergo/" target="_blank" rel="noopener">AWS Ergo product page</a>), with Turbo pricing unannounced at launch.
+      </p>
+
+      <div class="launch-grid" role="region" aria-label="Where Trainium enters Ergo across training and serving">
+        <div class="launch-card gpu">
+          <strong>Pretraining: AWS GPU Clusters</strong>
+          Pretrained on large AWS GPU clusters (no GPU SKU disclosed). Amazon's <strong>96% goodput</strong> figure refers to this fault-tolerant, bitwise-deterministic GPU pretraining infrastructure, not silicon MFU or inference utilization.
+        </div>
+        <div class="launch-card trn">
+          <strong>Post-Training: Mixed Accelerators</strong>
+          Post-trained on a mix of accelerators, including Trainium. Exact hardware split and post-training compute share are undisclosed.
+        </div>
+        <div class="launch-card trn">
+          <strong>Standard Bedrock: Trainium3 (&gt;400 tok/s)</strong>
+          Served on AWS Trainium3 at more than 400 output tokens/second under standard Bedrock pricing ($1 / $0.03 cached / $3 per million tokens).
+        </div>
+        <div class="launch-card sram">
+          <strong>Turbo Preview: Trainium3SR System (2,200 tok/s)</strong>
+          Limited preview on the Trainium3SR system, which pairs Trainium3 for prefill with a dedicated SRAM-based chip for decode over one high-speed scale-out network and unified SDK. Fleet shape, SRAM capacity, and serving precision remain undisclosed.
+        </div>
+      </div>
+
+      <p>
+        Two launch numbers are easy to misread as inference-chip speedups. First, Amazon's <strong>19.6&times; (held-out code)</strong> and <strong>5.9&times; (held-out documents)</strong> multiples over Kimi K2 Base (<a href="https://www.aboutamazon.com/amazon-ergo#ergo2-compute-h" target="_blank" rel="noopener">compute efficiency chart</a>) measure <em>estimated training compute at matched loss in nats per byte (NPB)</em> on private, deduplicated held-out corpora, not chip throughput or decode speed. Second, Amazon's model card reports <strong>1.1T total / 55B active parameters</strong>, a <strong>1M-token context window</strong>, and <strong>128K max output</strong>, and <strong>55B active parameters do not equal 55.76 GiB of active weight bytes</strong>. Across 63 MoE layers, <code>63 &times; 8 selected routed experts &times; 2 projections &times; 8,192 &times; 4,096 = 33,822,867,456</code> active routed projection weights (~61% of Amazon's rounded 55B), yet at 4.25 bits/weight including MXFP4 scales they occupy only <strong>16.73 GiB (30.01%)</strong> of one token's 55.76 GiB logical weight ledger.
+      </p>
+
+      <div class="callout">
+        <strong>Task-level outcomes vs. accelerator rates:</strong> On Amazon's private held-out <strong>AI SWE (FMR-Bench)</strong> tasks (<a href="https://www.aboutamazon.com/amazon-ergo#ergo2-bars-ai-swe-h" target="_blank" rel="noopener">pass@1</a>, <a href="https://www.aboutamazon.com/amazon-ergo#ergo2-bars-cost-h" target="_blank" rel="noopener">time &amp; cost</a>), Ergo scores <strong>65.4</strong> vs. Kimi K3.1 Pro's <strong>58.6</strong> pass@1, averaging <strong>14.3 vs. 21.7 minutes</strong> (~34% shorter elapsed time / 1.52&times; task rate) and <strong>$1.41 vs. $1.58</strong> (~11% lower cost) per task. For perspective on the same pair, Amazon's public <strong>DeepSWE</strong> runs reverse the order (Kimi K3.1 Pro <strong>77.9%</strong> vs. Ergo <strong>74.2%</strong> pass@1, <a href="https://www.aboutamazon.com/amazon-ergo#ergo2-bench-region" target="_blank" rel="noopener">benchmark table</a>). End-to-end task time and cost reflect reasoning length, tool execution, and API pricing rather than raw tok/s, and neither benchmark couples to the Turbo configuration or NVIDIA B300.
+      </div>
 
       <h2>1. Routed Experts Are 92% on Disk, 30% at One Token, and Over 50% by Three Tokens</h2>
 
@@ -835,17 +895,17 @@
 
       <ul>
         <li><strong>Standard Bedrock Trainium3 (&gt;400 output tok/s, vendor claim):</strong> Reading our <code>59.87 GB</code> single-token weight ledger fresh at 400 tok/s implies <strong>23.95 TB/s</strong> (~30.5% of a single <code>trn3.48xlarge</code>'s 78.4 TB/s nominal HBM bandwidth), well within one node's physical ceiling of <strong>1,309 tok/s</strong> (<code>0.764 ms/token</code> at zero overhead) (<a href="https://www.aboutamazon.com/amazon-ergo" target="_blank" rel="noopener">About Amazon</a>).</li>
-        <li><strong>Bedrock Turbo preview on Trainium3 + Trainium3SR (up to 2,200 output tok/s, vendor claim):</strong> At 2,200 tok/s, a 78.4 TB/s HBM budget allows at most <strong>35.6 GB per emitted token</strong> (<code>78,400 / 2,200</code>), versus <strong>59.87 GB</strong> in the one-token ledger (131.7 TB/s if read fresh). Under a one-node, same-weight, no-other-traffic model, at least <strong>~24.2 GB/token (~40%)</strong> of those reads must be avoided or amortized, or aggregate bandwidth/node count must rise (<a href="https://www.aboutamazon.com/news/aws/aws-trainium3sr-ai-inference-chip" target="_blank" rel="noopener">AWS Trainium3SR</a>).</li>
+        <li><strong>Bedrock Turbo preview on the Trainium3SR system (up to 2,200 output tok/s, vendor claim):</strong> At 2,200 tok/s, a 78.4 TB/s HBM budget allows at most <strong>35.6 GB per emitted token</strong> (<code>78,400 / 2,200</code>), versus <strong>59.87 GB</strong> in the one-token ledger (131.7 TB/s if read fresh). Under a one-node, same-weight, no-other-traffic model, at least <strong>~24.2 GB/token (~40%)</strong> of those reads must be avoided or amortized, or aggregate bandwidth/node count must rise (<a href="https://www.aboutamazon.com/news/aws/aws-trainium3sr-ai-inference-chip" target="_blank" rel="noopener">AWS Trainium3SR</a>).</li>
         <li><strong>Why ordinary Trainium3 on-chip SRAM cannot close that gap alone:</strong> Each Trainium3 chip has 8 compute cores (NeuronCore-v4) with 32 MiB of software-managed on-chip scratchpad memory (SBUF) per core. Across all 16 chips and 128 cores of a standard <code>trn3.48xlarge</code>, total SBUF is <code>16 &times; 8 &times; 32 MiB =</code> <strong>4.00 GiB (4.295 GB)</strong>. Even granting perfect persistence and ideal placement across 128 separate cores, <code>4.295 GB</code> is more than <strong>5.6x smaller</strong> than the ~24.2 GB/token gap.</li>
       </ul>
 
       <div class="callout">
-        <strong>What this rules out (and what it leaves open):</strong> Under the stated one-node, same-weight, no-speculation model, ordinary Trainium3 HBM plus ordinary SBUF residency cannot explain 2,200 tok/s; at least one assumption must break (such as AWS's disclosed separate SRAM-based decode chip tier, multi-node sharding, speculative decoding, or heavier quantization). Neither this gap nor the bounded observation that holding the full MXFP4 archive simultaneously in SRAM would take at least <strong>583.00 GiB</strong> for weights alone identifies Trainium3SR's undisclosed chip count, physical SRAM capacity, or Bedrock's internal serving precision.
+        <strong>What this rules out (and what it leaves open):</strong> Under the stated one-node, same-weight, no-speculation model, ordinary Trainium3 HBM plus ordinary SBUF residency cannot explain 2,200 tok/s; at least one assumption must break (such as the Trainium3SR system pairing Trainium3 for prefill with a dedicated SRAM-based chip for decode, multi-node sharding, speculative decoding, or heavier quantization). Neither this gap nor the bounded observation that holding the full MXFP4 archive simultaneously in SRAM would take at least <strong>583.00 GiB</strong> for weights alone identifies the Trainium3SR system's undisclosed fleet shape, physical SRAM capacity, or Bedrock's internal serving precision.
       </div>
 
-      <!-- Figure 3: Bandwidth-Bound Comparison + System-Level Trainium3 + Trainium3SR Diagram -->
+      <!-- Figure 3: Bandwidth-Bound Comparison + Trainium3SR System Diagram -->
       <figure>
-        <div class="vis-card" role="region" aria-label="Zero-baseline bandwidth comparison for 400 and 2,200 tok/s against plain Trainium3 HBM, plus Trainium3 and Trainium3SR system split">
+        <div class="vis-card" role="region" aria-label="Zero-baseline bandwidth comparison for 400 and 2,200 tok/s against plain Trainium3 HBM, plus the Trainium3SR system split">
           <div class="vis-title">Bandwidth Bound vs. Nominal Plain-Node HBM (TB/s, Zero Baseline)</div>
 
           <div class="sm-row">
@@ -862,7 +922,7 @@
           </div>
 
           <hr class="chart-divider">
-          <div class="chart-label" style="margin-bottom:0.55rem;">System Split Associated With AWS's 2,200 tok/s Claim (Trainium3 + Trainium3SR)</div>
+          <div class="chart-label" style="margin-bottom:0.55rem;">The Trainium3SR System Split Associated With AWS's 2,200 tok/s Claim</div>
           <div class="sys-flow">
             <div class="sys-node">
               <strong>User Prompt</strong>
@@ -875,13 +935,13 @@
             </div>
             <div class="sys-arr" aria-hidden="true">&rarr;</div>
             <div class="sys-node handoff">
-              <strong>Context / KV Handoff</strong>
-              Logical transfer; exact protocol &amp; link undisclosed
+              <strong>Scale-Out Handoff</strong>
+              High-speed scale-out network + unified SDK; exact fleet shape &amp; transfer protocol undisclosed
             </div>
             <div class="sys-arr" aria-hidden="true">&rarr;</div>
             <div class="sys-node sram">
-              <strong>Separate SRAM Decode Chip(s)</strong>
-              Trainium3SR decode tier (distinct from Trn3 SBUF; chip count &amp; total SRAM undisclosed)
+              <strong>Dedicated SRAM Chip (Decode)</strong>
+              Separate SRAM-based decode chip inside the Trainium3SR system (distinct from Trn3 SBUF; fleet shape, SRAM capacity &amp; precision undisclosed)
             </div>
             <div class="sys-arr" aria-hidden="true">&rarr;</div>
             <div class="sys-node">
@@ -891,7 +951,7 @@
           </div>
         </div>
         <figcaption>
-          <strong>Figure 3.</strong> Top: modeled fresh single-token weight bandwidth (<code>59.87 GB &times; tok/s</code>, TB/s) at AWS's reported 400 and 2,200 tok/s Bedrock claims versus nominal <code>trn3.48xlarge</code> HBM3e peak (78.4 TB/s; AWS Neuron docs). Bottom: vendor-described Trainium3 + Trainium3SR prefill/decode split (<a href="https://www.aboutamazon.com/news/aws/aws-trainium3sr-ai-inference-chip" target="_blank" rel="noopener">About Amazon</a>).
+          <strong>Figure 3.</strong> Top: modeled fresh single-token weight bandwidth (<code>59.87 GB &times; tok/s</code>, TB/s) at AWS's reported 400 and 2,200 tok/s Bedrock claims versus nominal <code>trn3.48xlarge</code> HBM3e peak (78.4 TB/s; AWS Neuron docs). Bottom: the Trainium3SR system pairs Trainium3 for prefill with a dedicated SRAM-based chip for decode over one high-speed scale-out network and unified SDK (<a href="https://www.aboutamazon.com/news/aws/aws-trainium3sr-ai-inference-chip" target="_blank" rel="noopener">About Amazon</a>).
         </figcaption>
       </figure>
 
@@ -1222,7 +1282,7 @@
       <div class="case-grid">
         <div class="case-card">
           <h4>Best Case for AWS Trainium3</h4>
-          At the physical node level, 16-chip <code>trn3.48xlarge</code> pools more nominal aggregate HBM3e bandwidth (78.4 vs. 62&ndash;64 TB/s), MXFP4 avoids MXFP8's full-chip power-throttling cliff (~90% vs. 68.6% MFU in UBenchX), and AWS can pair Trainium3 prefill with Trainium3SR's separate SRAM decode tier for ultra-low-latency serving.
+          At the physical node level, 16-chip <code>trn3.48xlarge</code> pools more nominal aggregate HBM3e bandwidth (78.4 vs. 62&ndash;64 TB/s), MXFP4 avoids MXFP8's full-chip power-throttling cliff (~90% vs. 68.6% MFU in UBenchX), and the Trainium3SR system pairs Trainium3 for prefill with a dedicated SRAM-based chip for ultra-low-latency decode.
         </div>
         <div class="case-card nv">
           <h4>Best Case for NVIDIA HGX B300</h4>
