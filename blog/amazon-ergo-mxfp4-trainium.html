@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>What the MXFP4 Amazon-FMR/Ergo Release Reveals About AWS Trainium - Viraat Das</title>
-  <meta name="description" content="In Amazon-FMR/Ergo, 256 routed experts make up 91.85% of the 626 GB MXFP4 archive, yet the 8 chosen per token are only 30.01% of single-token active logical weight bytes. Visual breakdown of the ledger, NKI 8x4 layout, and 128-core decode sharding.">
+  <meta name="description" content="In Amazon-FMR/Ergo, 256 routed experts make up 91.85% of the 626 GB MXFP4 archive, yet the 8 chosen per token are only 30.01% of single-token active logical weight bytes. Visual breakdown of the ledger, Trainium3 NKI 8x4 layout, 128-core decode sharding, and an adversarial comparison against NVIDIA B300 SXM.">
 
   <link rel="canonical" href="https://www.viraat.dev/blog/amazon-ergo-mxfp4-trainium">
   <link rel="icon" type="image/jpeg" href="/assets/personal-website-pic.jpeg">
@@ -13,13 +13,13 @@
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://www.viraat.dev/blog/amazon-ergo-mxfp4-trainium">
   <meta property="og:title" content="What the MXFP4 Amazon-FMR/Ergo Release Reveals About AWS Trainium">
-  <meta property="og:description" content="Routed experts are 91.85% of the 626 GB MXFP4 archive, yet only 30.01% of one-token active logical weight bytes. Visual breakdown of the ledger, NKI 8x4 layout, and 128-core decode sharding.">
+  <meta property="og:description" content="Routed experts are 91.85% of the 626 GB MXFP4 archive, yet only 30.01% of one-token active logical weight bytes. Visual breakdown of the ledger, NKI 8x4 layout, 128-core decode sharding, and Trainium3 vs. NVIDIA B300 SXM.">
   <meta property="og:image" content="https://www.viraat.dev/assets/blog/ergo-decode-sharding-static.png">
 
   <meta property="twitter:card" content="summary_large_image">
   <meta property="twitter:url" content="https://www.viraat.dev/blog/amazon-ergo-mxfp4-trainium">
   <meta property="twitter:title" content="What the MXFP4 Amazon-FMR/Ergo Release Reveals About AWS Trainium">
-  <meta property="twitter:description" content="Routed experts are 91.85% of the 626 GB MXFP4 archive, yet only 30.01% of one-token active logical weight bytes.">
+  <meta property="twitter:description" content="Routed experts are 91.85% of the 626 GB MXFP4 archive, yet only 30.01% of one-token active logical weight bytes. Includes Trainium3 vs. NVIDIA B300 SXM comparison.">
   <meta property="twitter:image" content="https://www.viraat.dev/assets/blog/ergo-decode-sharding-static.png">
 
   <style>
@@ -112,9 +112,17 @@
       font-size: 28px;
       line-height: 1.22;
       font-weight: 400;
-      margin: 2.5rem 0 0.85rem;
+      margin: 2.6rem 0 0.85rem;
       padding-bottom: 0.3rem;
       border-bottom: 1px solid #eeeeee;
+    }
+
+    h3 {
+      font-size: 22px;
+      line-height: 1.3;
+      font-weight: 700;
+      margin: 1.75rem 0 0.65rem;
+      color: #111111;
     }
 
     p {
@@ -174,15 +182,6 @@
       border-radius: 6px;
     }
 
-    figure img {
-      display: block;
-      width: 100%;
-      height: auto;
-      border-radius: 4px;
-      background: #ffffff;
-      border: 1px solid #e5e5e4;
-    }
-
     figcaption {
       margin-top: 0.85rem;
       font-size: 16px;
@@ -190,8 +189,8 @@
       color: #3f3f46;
     }
 
-    /* Mobile-first responsive HTML bar chart (Figure 1) */
-    .chart-card {
+    /* Responsive HTML/CSS visual cards (crisp at any DPR and 390px mobile) */
+    .vis-card {
       background: #ffffff;
       border: 1px solid #e5e5e4;
       border-radius: 5px;
@@ -199,29 +198,25 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     }
 
-    .chart-heading {
+    .vis-title {
       font-family: et-book, Palatino, "Palatino Linotype", Georgia, serif;
       font-size: 19px;
       font-weight: 700;
       color: #0f172a;
-      margin-bottom: 0.9rem;
+      margin-bottom: 0.75rem;
     }
 
+    /* Figure 1 bars */
     .chart-group {
       margin-bottom: 1.1rem;
     }
-
-    .chart-group:last-child {
-      margin-bottom: 0;
-    }
-
+    .chart-group:last-child { margin-bottom: 0; }
     .chart-label {
       font-size: 13.5px;
       font-weight: 600;
       color: #1e293b;
       margin-bottom: 0.4rem;
     }
-
     .stack-bar {
       display: flex;
       width: 100%;
@@ -231,7 +226,6 @@
       background: #f1f5f9;
       border: 1px solid #e2e8f0;
     }
-
     .seg {
       height: 100%;
       display: flex;
@@ -243,7 +237,6 @@
       white-space: nowrap;
       padding: 0 4px;
     }
-
     .seg-routed { background: #2563eb; color: #ffffff; }
     .seg-attn { background: #ea580c; color: #ffffff; }
     .seg-shared { background: #f59e0b; color: #111111; }
@@ -258,127 +251,228 @@
       font-size: 13px;
       color: #334155;
     }
+    .key-item { display: flex; align-items: baseline; gap: 0.45rem; }
+    .swatch { width: 10px; height: 10px; border-radius: 2px; flex: 0 0 10px; transform: translateY(1px); }
+    .chart-divider { border: none; border-top: 1px solid #e5e5e4; margin: 1rem 0; }
+    .cmp-row { margin-top: 0.55rem; }
+    .cmp-head { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 13px; margin-bottom: 0.25rem; color: #1e293b; }
+    .cmp-track { width: 100%; height: 20px; background: #f1f5f9; border-radius: 4px; overflow: hidden; }
+    .cmp-fill { height: 100%; border-radius: 4px; }
+    .chart-note { margin-top: 0.85rem; font-size: 12.5px; color: #525252; line-height: 1.45; }
 
-    .key-item {
-      display: flex;
-      align-items: baseline;
-      gap: 0.45rem;
-    }
-
-    .swatch {
-      width: 10px;
-      height: 10px;
-      border-radius: 2px;
-      flex: 0 0 10px;
-      transform: translateY(1px);
-    }
-
-    .chart-divider {
-      border: none;
-      border-top: 1px solid #e5e5e4;
-      margin: 1rem 0;
-    }
-
-    .cmp-row {
-      margin-top: 0.55rem;
-    }
-
-    .cmp-head {
-      display: flex;
-      justify-content: space-between;
-      gap: 0.5rem;
-      font-size: 13px;
-      margin-bottom: 0.25rem;
-      color: #1e293b;
-    }
-
-    .cmp-track {
-      width: 100%;
-      height: 20px;
-      background: #f1f5f9;
-      border-radius: 4px;
-      overflow: hidden;
-    }
-
-    .cmp-fill {
-      height: 100%;
-      border-radius: 4px;
-    }
-
-    .chart-note {
-      margin-top: 0.85rem;
-      font-size: 12.5px;
-      color: #525252;
-      line-height: 1.45;
-    }
-
-    /* GIF playback toolbar */
-    .gif-toolbar {
+    /* Interactive step-diagram toolbar (vector-crisp on Retina + mobile) */
+    .step-toolbar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 0.55rem 0.75rem;
+      gap: 0.5rem 0.75rem;
       margin-bottom: 0.75rem;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     }
-
-    .gif-controls {
+    .step-controls {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 0.65rem;
+      gap: 0.4rem;
     }
-
-    .gif-btn {
+    .step-btn {
       font-family: inherit;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 600;
-      padding: 0.42rem 0.85rem;
+      padding: 0.38rem 0.72rem;
       border: 1px solid #111111;
       border-radius: 4px;
       background: #111111;
       color: #ffffff;
       cursor: pointer;
     }
+    .step-btn:hover { background: #2563eb; border-color: #2563eb; }
+    .step-btn.secondary { background: #ffffff; color: #111111; border-color: #cbd5e1; }
+    .step-btn.secondary:hover { background: #f1f5f9; border-color: #94a3b8; color: #111111; }
+    .step-btn[aria-pressed="true"] { background: #ffffff; color: #111111; }
+    .gif-link { font-size: 12.5px; color: #1d4ed8; white-space: nowrap; }
+    .step-status { font-size: 12px; color: #525252; }
 
-    .gif-btn:hover {
-      background: #2563eb;
-      border-color: #2563eb;
-    }
-
-    .gif-btn[aria-pressed="true"] {
-      background: #ffffff;
-      color: #111111;
-    }
-
-    .fullsize-link {
+    .step-banner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.55rem 0.75rem;
+      border-radius: 4px;
+      background: #f8fafc;
+      border-left: 3px solid #2563eb;
+      margin-bottom: 0.85rem;
       font-size: 13px;
-      color: #334155;
-      white-space: nowrap;
+      font-weight: 600;
+      color: #0f172a;
     }
+    .step-pill {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 0.18rem 0.55rem;
+      border-radius: 4px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+    }
+    .step-pill.orange { background: #fff7ed; color: #c2410c; border-color: #fdba74; }
+    .step-pill.teal { background: #f0fdfa; color: #0f766e; border-color: #99f6e4; }
 
-    .gif-status {
-      font-size: 12.5px;
-      color: #525252;
+    /* Figure 2 interactive packing grid */
+    .pack-cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.85rem;
     }
+    .sub-box {
+      background: #fafaf9;
+      border: 1px solid #e2e8f0;
+      border-radius: 5px;
+      padding: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.6rem;
+    }
+    .sub-title { font-size: 12.5px; font-weight: 700; color: #0f172a; }
+    .sub-desc { font-size: 11.5px; color: #475569; line-height: 1.35; }
+    .grid-1d {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 3px;
+    }
+    .grid-8x4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 3px;
+    }
+    .wcell {
+      height: 20px;
+      border-radius: 2px;
+      font-size: 9.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #e2e8f0;
+      color: #334155;
+    }
+    .wcell.lit { background: #2563eb; color: #ffffff; }
+    .wcell.dim { background: #f1f5f9; color: #94a3b8; }
+    .byte-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .bchip {
+      flex: 1 1 110px;
+      font-size: 11.5px;
+      font-weight: 600;
+      text-align: center;
+      padding: 0.35rem 0.5rem;
+      border-radius: 4px;
+      background: #f1f5f9;
+      color: #475569;
+      border: 1px solid #cbd5e1;
+    }
+    .bchip.blue { background: #dbeafe; color: #1d4ed8; border-color: #93c5fd; }
+    .bchip.orange { background: #ffedd5; color: #c2410c; border-color: #fdba74; }
+    .bchip.teal { background: #ccfbf1; color: #0f766e; border-color: #5eead4; }
+
+    /* Figure 3 interactive 16-chip / 128-core sharding grid */
+    .shard-cols {
+      display: grid;
+      grid-template-columns: 190px 1fr;
+      gap: 0.85rem;
+      align-items: stretch;
+    }
+    .exp-grid {
+      display: grid;
+      grid-template-columns: repeat(16, 1fr);
+      gap: 2px;
+      width: 100%;
+      max-width: 168px;
+      margin: 0.35rem auto 0;
+    }
+    .ecell { aspect-ratio: 1; border-radius: 1.5px; background: #e2e8f0; }
+    .ecell.ep { background: #ea580c; }
+    .ecell.tp { background: #2563eb; }
+    .chips-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+    .chip-box {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 4px;
+    }
+    .chip-lbl { font-size: 9.5px; font-weight: 600; color: #64748b; margin-bottom: 3px; }
+    .core-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; }
+    .core-sq { height: 11px; border-radius: 2px; background: #f1f5f9; border: 1px solid #cbd5e1; }
+    .core-sq.ep { background: #ea580c; border-color: #c2410c; }
+    .core-sq.tp { background: #2563eb; border-color: #1d4ed8; }
+
+    .dots-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 0.7rem;
+      padding-top: 0.55rem;
+      border-top: 1px solid #e2e8f0;
+      font-size: 11.5px;
+      color: #475569;
+    }
+    .dots { display: flex; gap: 5px; flex-shrink: 0; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #cbd5e1; }
+    .dot.on { background: #2563eb; }
+    .dot.on-orange { background: #ea580c; }
+
+    /* Figure 4: Memory-through-compute comparison diagram */
+    .arch-cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.9rem;
+    }
+    .arch-col {
+      background: #fafaf9;
+      border: 1px solid #e2e8f0;
+      border-radius: 5px;
+      padding: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+    .arch-head {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #0f172a;
+      padding-bottom: 0.4rem;
+      border-bottom: 2px solid #2563eb;
+    }
+    .arch-col.nv .arch-head { border-bottom-color: #15803d; }
+    .arch-stage {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 0.5rem 0.6rem;
+      font-size: 12px;
+      line-height: 1.38;
+    }
+    .arch-stage strong { display: block; color: #0f172a; margin-bottom: 2px; font-size: 12px; }
+    .arch-stage.sram-sw { background: #eff6ff; border-color: #93c5fd; }
+    .arch-stage.sram-hw { background: #f0fdf4; border-color: #86efac; }
+    .arch-stage.acc { background: #fff7ed; border-color: #fdba74; }
+    .arch-arrow { text-align: center; font-size: 11.5px; color: #64748b; line-height: 1; }
 
     details {
       margin-top: 0.65rem;
       font-size: 15.5px;
       color: #3f3f46;
     }
-
-    summary {
-      cursor: pointer;
-      font-weight: 700;
-      color: #111111;
-    }
-
-    details ol {
-      margin: 0.5rem 0 0 1.35rem;
-      line-height: 1.45;
-    }
+    summary { cursor: pointer; font-weight: 700; color: #111111; }
+    details ol { margin: 0.5rem 0 0 1.35rem; line-height: 1.45; }
 
     .table-wrap {
       width: 100%;
@@ -388,7 +482,6 @@
       border: 1px solid #e5e5e4;
       border-radius: 6px;
     }
-
     table {
       width: 100%;
       min-width: 560px;
@@ -397,32 +490,15 @@
       font-size: 13px;
       background: #ffffff;
     }
-
     th, td {
       text-align: left;
       padding: 0.55rem 0.65rem;
       border-bottom: 1px solid #eeeeee;
       vertical-align: top;
     }
-
-    th {
-      background: #fafaf9;
-      font-weight: 600;
-      color: #111111;
-      white-space: nowrap;
-    }
-
-    td.num, th.num {
-      text-align: right;
-      white-space: nowrap;
-      font-variant-numeric: tabular-nums;
-    }
-
-    tr:last-child td {
-      border-bottom: none;
-      background: #fafaf9;
-      font-weight: 700;
-    }
+    th { background: #fafaf9; font-weight: 600; color: #111111; white-space: nowrap; }
+    td.num, th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    tr.total-row td { border-bottom: none; background: #fafaf9; font-weight: 700; }
 
     footer {
       margin-top: 3rem;
@@ -442,38 +518,16 @@
         font-size: 18.75px;
         line-height: 1.45;
       }
-
-      h1 {
-        font-size: 28px;
-      }
-
-      h2 {
-        font-size: 23px;
-      }
-
-      .callout {
-        font-size: 16.5px;
-      }
-
-      figcaption {
-        font-size: 15px;
-      }
-
-      figure {
-        padding: 0.75rem;
-      }
-
-      .chart-card {
-        padding: 0.85rem;
-      }
-
-      .key-grid {
-        grid-template-columns: 1fr;
-      }
-
-      .seg {
-        font-size: 11px;
-      }
+      h1 { font-size: 28px; }
+      h2 { font-size: 23px; }
+      h3 { font-size: 19.5px; }
+      .callout { font-size: 16.5px; }
+      figcaption { font-size: 15px; }
+      figure { padding: 0.75rem; }
+      .vis-card { padding: 0.8rem; }
+      .key-grid, .pack-cols, .shard-cols, .arch-cols { grid-template-columns: 1fr; }
+      .chips-grid { grid-template-columns: repeat(2, 1fr); }
+      .seg { font-size: 11px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -513,10 +567,10 @@
         For hardware engineers, that flips the usual intuition about low-batch decode. Quantizing the 256 routed experts from BF16 to MXFP4 shrinks them 3.76x, fitting the 1.1T-parameter model onto one 16-chip AWS <code>trn3.48xlarge</code> with headroom for 1M-token KV caches. Past that point, further bit reduction on routed experts alone hits diminishing returns at small batch sizes unless attention, the shared expert, and the 262K-vocabulary output head are compressed too.
       </p>
 
-      <!-- Figure 1: Responsive HTML/CSS bar chart (100% legible on 390px phones without pinch-zoom) -->
+      <!-- Figure 1: Responsive HTML/CSS bar chart -->
       <figure>
-        <div class="chart-card" role="region" aria-label="Archive Share vs. Single-Token Active Logical Weight Bytes">
-          <div class="chart-heading">Archive Footprint vs. Single-Token Active Logical Weights (MXFP4)</div>
+        <div class="vis-card" role="region" aria-label="Archive Share vs. Single-Token Active Logical Weight Bytes">
+          <div class="vis-title">Archive Footprint vs. Single-Token Active Logical Weights (MXFP4)</div>
 
           <div class="chart-group">
             <div class="chart-label">1. Indexed Archive: 625.99 GB (583.00 GiB)</div>
@@ -651,7 +705,7 @@
               <td class="num">0.029 GiB</td>
               <td class="num">0.05%</td>
             </tr>
-            <tr>
+            <tr class="total-row">
               <td>Indexed payload total</td>
               <td>Mixed</td>
               <td class="num">625,993,710,592 (583.00 GiB)</td>
@@ -668,7 +722,7 @@
       </p>
 
       <div class="callout">
-        <strong>Accounting bound:</strong> 55.760 GiB (including 272 MiB/layer top-8 routed vs. 256 MiB/layer BF16 shared) is single-token logical weight footprint, not measured HBM traffic or a speed forecast. Larger decode batches activate more distinct routed experts per step while amortizing dense and shared weights, prefill is compute-dominated, and long contexts add KV-cache traffic (64 KiB/token BF16 or 32 KiB/token FP8 across the 16 global layers).
+        <strong>Accounting bound:</strong> 55.760 GiB (59.871 GB decimal, including 272 MiB/layer top-8 routed vs. 256 MiB/layer BF16 shared) is single-token logical weight footprint, not measured HBM traffic or a speed forecast. Larger decode batches activate more distinct routed experts per step while amortizing dense and shared weights, prefill is compute-dominated, and long contexts add KV-cache traffic (64 KiB/token BF16 or 32 KiB/token FP8 across the 16 global layers).
       </div>
 
       <h2>2. Archival MXFP4 vs. Trainium3's On-Chip Datapath</h2>
@@ -681,35 +735,60 @@
         In the Hugging Face archive, routed weights use linear 1D blocks of 32 elements along <code>in</code>: <code>up_proj</code> is <code>[256, 4096, 4096]</code> <code>U8</code> with <code>[256, 4096, 256]</code> <code>U8</code> scales, and <code>down_proj</code> is <code>[256, 8192, 2048]</code> <code>U8</code> with <code>[256, 8192, 128]</code> <code>U8</code> scales (<a href="https://github.com/JustinTong0323/sglang/blob/f27c133cb24dbfc9c139628b81582212ff533d83/python/sglang/quantize_ergo_checkpoint.py#L96-L116" target="_blank" rel="noopener">quantize_ergo_checkpoint.py</a>).
       </p>
 
-      <!-- Figure 2: Genuine 6-frame click-to-play GIF (17 B / 32 -> NKI 8x4 SBUF group) -->
-      <figure data-gif-figure>
-        <div class="gif-toolbar">
-          <div class="gif-controls">
-            <button type="button" class="gif-btn" data-gif-btn aria-pressed="false" aria-controls="packing-schematic">
-              Play animation (6-frame GIF)
-            </button>
-            <a class="fullsize-link" href="/assets/blog/ergo-mxfp4-packing.gif" target="_blank" rel="noopener">Open full size &nearr;</a>
+      <!-- Figure 2: Crisp native HTML/CSS interactive 6-step animation + 2x high-res GIF link -->
+      <figure id="fig-packing">
+        <div class="step-toolbar">
+          <div class="step-controls">
+            <button type="button" class="step-btn" id="pack-play" aria-pressed="false">Play 6-step animation</button>
+            <button type="button" class="step-btn secondary" id="pack-prev" aria-label="Previous step">&larr; Prev</button>
+            <button type="button" class="step-btn secondary" id="pack-next" aria-label="Next step">Next &rarr;</button>
+            <a class="gif-link" href="/assets/blog/ergo-mxfp4-packing.gif" target="_blank" rel="noopener">Open 2x GIF (1640&times;960)</a>
           </div>
-          <span class="gif-status" data-gif-status>Static poster (click to play loop)</span>
+          <span class="step-status" id="pack-status">Step 5/6 (paused)</span>
         </div>
 
-        <img
-          id="packing-schematic"
-          data-gif-img
-          src="/assets/blog/ergo-mxfp4-packing-static.png"
-          data-static="/assets/blog/ergo-mxfp4-packing-static.png"
-          data-gif="/assets/blog/ergo-mxfp4-packing.gif"
-          data-play-label="Play animation (6-frame GIF)"
-          data-playing-status="Playing 6-frame GIF loop"
-          alt="Six-frame animated schematic stepping from 32 BF16 weights (64 bytes) to 32 four-bit E2M1 weights packed into 16 uint8 bytes plus 1 UE8M0 scale byte (17 bytes total in the Hugging Face archive), through a lossless layout transform into Trainium3's 2D 8-partition by 4-element SBUF group with quadrant-aligned E8M0 scale bands feeding TensorE to PSUM."
-          width="820"
-          height="480"
-        >
+        <div class="vis-card" role="region" aria-label="Interactive 6-step schematic from 17-byte archival MXFP4 block to Trainium3 8x4 SBUF group">
+          <div class="step-banner" id="pack-banner">
+            <span id="pack-step-text">5/6 NKI ISA target in SBUF: 8 partitions &times; 4 elems + quadrant scale band</span>
+            <span class="step-pill" id="pack-badge">Documented ISA: nki.isa.nc_matmul_mx</span>
+          </div>
+
+          <div class="pack-cols">
+            <div class="sub-box">
+              <div>
+                <div class="sub-title">Hugging Face Archive (1D along <code>in</code>)</div>
+                <div class="sub-desc">32 contiguous weights in one MXFP4 block</div>
+              </div>
+              <div class="grid-1d" id="pack-grid-1d"></div>
+              <div class="byte-chips">
+                <div class="bchip blue" id="pack-chip-data">16 B U8 (32 &times; E2M1)</div>
+                <div class="bchip orange" id="pack-chip-scale">+ 1 B UE8M0 = 17 B</div>
+              </div>
+            </div>
+
+            <div class="sub-box">
+              <div>
+                <div class="sub-title">Trainium3 SBUF Target (NKI <code>nc_matmul_mx</code>)</div>
+                <div class="sub-desc">8 partitions &times; 4 elements (<code>float4_e2m1fn_x4</code>)</div>
+              </div>
+              <div class="grid-8x4" id="pack-grid-2d"></div>
+              <div class="byte-chips">
+                <div class="bchip orange" id="pack-chip-qscale">E8M0 bands: quadrant off. 0/4/8/12</div>
+                <div class="bchip" id="pack-chip-path">SBUF (32 MiB) &rarr; TensorE &rarr; PSUM (2 MiB)</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="dots-row">
+            <span>Archival 17 B layout is source-audited; NKI 8&times;4 is documented ISA; <code>pack_model</code> is documented in <code>Ergo.mdx</code>.</span>
+            <span class="dots" id="pack-dots"></span>
+          </div>
+        </div>
 
         <figcaption>
-          <strong>Figure 2.</strong> How 32 four-bit weights plus 1 shared scale (<strong>17 bytes</strong> in the Hugging Face archive) map to Trainium3's <strong>8 partitions &times; 4 elements</strong> SBUF layout for <code>nki.isa.nc_matmul_mx</code>. Archival 17 B packing is source-audited; NKI 8&times;4 is documented ISA; <code>pack_model</code> is documented in <code>Ergo.mdx</code>.
+          <strong>Figure 2.</strong> Interactive vector schematic (plus standalone 2x <a href="/assets/blog/ergo-mxfp4-packing.gif" target="_blank" rel="noopener">6-frame animated GIF</a>) stepping from 32 four-bit weights + 1 shared scale (<strong>17 bytes</strong> in the Hugging Face archive) to Trainium3's <strong>8 partitions &times; 4 elements</strong> SBUF layout for <code>nki.isa.nc_matmul_mx</code>.
           <details>
-            <summary>Text transcript of all 6 animation frames</summary>
+            <summary>Text transcript of all 6 steps</summary>
             <ol>
               <li>Start: 32 contiguous BF16 weights along <code>in</code> (64 bytes).</li>
               <li>Quantize and pack: 32 four-bit E2M1 values packed 2 per byte into 16 <code>uint8</code> bytes (source-audited in <code>mxfp4.py</code>).</li>
@@ -732,35 +811,58 @@
         LLM serving splits into <strong>prefill</strong> (parallel prompt ingestion, typically compute-bound) and <strong>decode</strong> (sequential token generation, typically memory-bandwidth-bound at small batches). On a 16-chip <code>trn3.48xlarge</code>, <code>sglang-neuron</code> runs <strong>128 physical NeuronCore-v4 compute ranks</strong> (<code>--tp-size 128</code> at <code>LNC=1</code>) over <strong>64 HBM3e stacks/domains</strong> (2,304 GiB total; 18 GiB budget per rank) (<a href="https://github.com/sgl-project/sglang/blob/259ec905f8f15168f92e4bd61d6fb9ed847f9130/docs/cookbook/autoregressive/Amazon/Ergo.mdx#L529" target="_blank" rel="noopener">Ergo.mdx</a>).
       </p>
 
-      <!-- Figure 3: Genuine 8-frame click-to-play GIF (B=1 whole-expert EP vs pack_dec 128-way Expert-TP) -->
-      <figure data-gif-figure>
-        <div class="gif-toolbar">
-          <div class="gif-controls">
-            <button type="button" class="gif-btn" data-gif-btn aria-pressed="false" aria-controls="decode-schematic">
-              Play animation (8-frame GIF)
-            </button>
-            <a class="fullsize-link" href="/assets/blog/ergo-decode-sharding.gif" target="_blank" rel="noopener">Open full size &nearr;</a>
+      <!-- Figure 3: Crisp native HTML/CSS interactive 8-step sharding animation + 2x high-res GIF link -->
+      <figure id="fig-sharding">
+        <div class="step-toolbar">
+          <div class="step-controls">
+            <button type="button" class="step-btn" id="shard-play" aria-pressed="false">Play 8-step animation</button>
+            <button type="button" class="step-btn secondary" id="shard-prev" aria-label="Previous step">&larr; Prev</button>
+            <button type="button" class="step-btn secondary" id="shard-next" aria-label="Next step">Next &rarr;</button>
+            <a class="gif-link" href="/assets/blog/ergo-decode-sharding.gif" target="_blank" rel="noopener">Open 2x GIF (1760&times;1100)</a>
           </div>
-          <span class="gif-status" data-gif-status>Static poster (click to play loop)</span>
+          <span class="step-status" id="shard-status">Step 7/8 (paused)</span>
         </div>
 
-        <img
-          id="decode-schematic"
-          data-gif-img
-          src="/assets/blog/ergo-decode-sharding-static.png"
-          data-static="/assets/blog/ergo-decode-sharding-static.png"
-          data-gif="/assets/blog/ergo-decode-sharding.gif"
-          data-play-label="Play animation (8-frame GIF)"
-          data-playing-status="Playing 8-frame GIF loop"
-          alt="Eight-frame animated schematic comparing whole-expert EP at B=1 (at most 8 of 128 compute ranks assigned routed GEMMs, leaving at least 120 with no routed work) against pack_dec 128-way expert tensor parallelism (all 128 compute ranks across 16 Trainium3 chips and 64 HBM3e stacks assigned a 272 KiB ideal share per rank)."
-          width="880"
-          height="550"
-        >
+        <div class="vis-card" role="region" aria-label="Interactive 8-step schematic comparing whole-expert EP at B=1 against pack_dec 128-way expert tensor parallelism">
+          <div class="step-banner" id="shard-banner">
+            <span id="shard-step-text">7/8 Expert-TP: every expert is split 128 ways (272 KiB ideal / rank)</span>
+            <span class="step-pill" id="shard-badge">Assigned routed GEMMs: 128 / 128 ranks (pack_dec)</span>
+          </div>
+
+          <div class="shard-cols">
+            <div class="sub-box">
+              <div>
+                <div class="sub-title">256 Routed Experts</div>
+                <div class="sub-desc">34 MiB each; top-8 = 272 MiB</div>
+              </div>
+              <div class="exp-grid" id="shard-exp-grid"></div>
+              <div class="sub-desc" id="shard-exp-note">Highlighted: 8 selected experts for 1 token</div>
+            </div>
+
+            <div class="sub-box">
+              <div>
+                <div class="sub-title">trn3.48xlarge: 16 Chips &rarr; 128 Compute Ranks (64 HBM3e Stacks)</div>
+                <div class="sub-desc">8 physical NeuronCore-v4 ranks per chip (LNC=1); 2 cores share each 36 GiB HBM3e stack</div>
+              </div>
+              <div class="chips-grid" id="shard-chips-grid"></div>
+              <div class="key-grid" style="margin-top:0.35rem;">
+                <div class="key-item"><span class="swatch" style="background:#f1f5f9;border:1px solid #cbd5e1;"></span><span>No routed GEMM work</span></div>
+                <div class="key-item"><span class="swatch seg-attn"></span><span>Owner rank assigned (EP, B=1)</span></div>
+                <div class="key-item"><span class="swatch seg-routed"></span><span>Sharded rank assigned (<code>pack_dec</code>)</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="dots-row">
+            <span id="shard-footer-note">272 KiB/rank is the ideal 34 MiB / 128 split before alignment/padding. Shows work assignment, not measured utilization.</span>
+            <span class="dots" id="shard-dots"></span>
+          </div>
+        </div>
 
         <figcaption>
-          <strong>Figure 3.</strong> Routed-expert work assignment on <code>trn3.48xlarge</code> (16 Trainium3 chips, 128 physical NeuronCore-v4 compute ranks, 64 HBM3e stacks). Shows work eligibility/assignment rather than measured hardware utilization.
+          <strong>Figure 3.</strong> Interactive vector schematic (plus standalone 2x <a href="/assets/blog/ergo-decode-sharding.gif" target="_blank" rel="noopener">8-frame animated GIF</a>) of routed-expert work assignment on <code>trn3.48xlarge</code> (16 Trainium3 chips, 128 physical NeuronCore-v4 compute ranks, 64 HBM3e stacks).
           <details>
-            <summary>Text transcript of all 8 animation frames</summary>
+            <summary>Text transcript of all 8 steps</summary>
             <ol>
               <li>Single-token decode (B=1): one token enters an MoE layer.</li>
               <li>Router picks 8 of 256 MXFP4 experts (34 MiB each = 272 MiB).</li>
@@ -779,13 +881,154 @@
         On disaggregated decode nodes configured with <strong>at most 32 slots</strong>, <code>sglang-neuron</code> activates <code>pack_dec</code>, splitting <em>every</em> routed expert across all 128 compute ranks (<strong>272 KiB</strong> ideal share per rank for a 34 MiB expert, before padding) (<a href="https://github.com/sgl-project/sglang/blob/259ec905f8f15168f92e4bd61d6fb9ed847f9130/docs/cookbook/autoregressive/Amazon/Ergo.mdx#L547-L553" target="_blank" rel="noopener">Ergo.mdx</a>). At batch size <code>B=1</code>, whole-expert EP with top-8 routing engages <strong>at most 8 owner ranks</strong> for routed GEMMs, leaving <strong>at least 120</strong> of the 128 compute ranks with no routed GEMM work. At 32 concurrent tokens, distinct routing can engage many more ranks, so <code>&le; 32</code> is a configured-slot threshold rather than a measured active batch, and expert sharding is motivated by rank load balance rather than SBUF capacity (since an expert can be tiled through SBUF).
       </p>
 
+      <h2>4. Adversarial Hardware Comparison: AWS Trainium3 vs. NVIDIA B300 SXM</h2>
+
       <p>
-        SemiAnalysis's public <a href="https://newsletter.semianalysis.com/p/trainium3-inferencex" target="_blank" rel="noopener">Trainium3 InferenceX / UBenchX report</a> (Nov 27, 2026; public text through Node-Level Topology) adds two relevant hardware measurements:
+        Does Trainium3 have an architectural edge over NVIDIA's Blackwell Ultra (<strong>B300 SXM</strong>) on a model like Ergo, or do HBM bandwidth, on-chip SRAM design, and software algorithms tell a more complicated story? Comparing consistent, named SKUs separates hardware physics from vendor marketing. Below we pair AWS's <strong>Trainium3</strong> package and 16-chip <strong><code>trn3.48xlarge</code></strong> node (<a href="https://awsdocs-neuron.readthedocs-hosted.com/en/latest/about-neuron/arch/neuron-hardware/trainium3.html" target="_blank" rel="noopener">AWS Neuron Trn3</a>) directly against NVIDIA's <strong>B300 SXM</strong> (GB110, Compute Capability 10.3) and 8-GPU <strong>HGX B300</strong> baseboard (<a href="https://docs.nvidia.com/reference-architectures/hgx-ai-factory/components/" target="_blank" rel="noopener">NVIDIA HGX AI Factory Ref Table 1</a>, <a href="https://docs.nvidia.com/cuda/archive/13.4.3/cuda-programming-guide/05-appendices/compute-capabilities.html" target="_blank" rel="noopener">CUDA 13.4 Table 32</a>). Note that DGX B300 system datasheets quote 62 TB/s and 2.1 TB usable memory, and GB300 NVL72 is a separate Grace-Blackwell rack; we keep those SKUs distinct throughout.
+      </p>
+
+      <!-- Figure 4: Memory-through-compute representative tile diagram -->
+      <figure>
+        <div class="vis-card" role="region" aria-label="Representative GEMM tile datapath from HBM3e through on-chip memory to compute for AWS Trainium3 and NVIDIA B300 SXM">
+          <div class="vis-title">Representative Tile Datapath: AWS Trainium3 vs. NVIDIA B300 SXM (GB110, CC 10.3)</div>
+
+          <div class="arch-cols">
+            <div class="arch-col">
+              <div class="arch-head">AWS Trainium3 (1 Package = 8 NeuronCore-v4)</div>
+              <div class="arch-stage">
+                <strong>Off-Chip HBM3e (4 Stacks)</strong>
+                144 GiB (~154.6 GB), 4.9 TB/s per chip. Each 36 GiB stack is shared by 2 cores.
+              </div>
+              <div class="arch-arrow">&darr; DMA / DGE (software-scheduled)</div>
+              <div class="arch-stage sram-sw">
+                <strong>Software-Managed SBUF (Per Core)</strong>
+                32 MiB/core (256 MiB/chip), 128 lanes. No hardware L1/L2 cache; compiler/NKI explicitly stages tiles.
+              </div>
+              <div class="arch-arrow">&darr; nc_matmul_mx (8&times;4 MX groups)</div>
+              <div class="arch-stage">
+                <strong>TensorE (128&times;128 Systolic Array)</strong>
+                315 TFLOPS/core (2,517 TFLOPS/chip) MXFP4/MXFP8 (upconverts MXFP4 &rarr; MXFP8); 671 TFLOPS BF16.
+              </div>
+              <div class="arch-arrow">&darr; Near-memory accumulate</div>
+              <div class="arch-stage acc">
+                <strong>PSUM Accumulator (Per Core)</strong>
+                2 MiB/core (16 MiB/chip), 128 lanes; read back to SBUF by ScalarE / VectorE.
+              </div>
+            </div>
+
+            <div class="arch-col nv">
+              <div class="arch-head">NVIDIA B300 SXM (GB110, CC 10.3)</div>
+              <div class="arch-stage">
+                <strong>Off-Chip HBM3e (8-GPU HGX Baseboard)</strong>
+                288 GB, up to 8 TB/s per B300 SXM (up to 2,304 GB &amp; 64 TB/s per 8-GPU HGX B300 board).
+              </div>
+              <div class="arch-arrow">&darr; Chip-wide cache fabric</div>
+              <div class="arch-stage sram-hw">
+                <strong>Shared L2 Cache (Hardware-Managed)</strong>
+                Chip-wide shared L2 caches hot weights/activations across SMs (certain streaming/TMA paths can bypass or hint).
+              </div>
+              <div class="arch-arrow">&darr; TMA / Async copy into SM</div>
+              <div class="arch-stage sram-hw">
+                <strong>Local SMEM / L1 Bank (Per SM, CC 10.3)</strong>
+                256 KB unified bank per SM, up to 228 KB software-configurable shared memory (CUDA Table 32).
+              </div>
+              <div class="arch-arrow">&darr; 5th-Gen Tensor Cores &rarr; TMEM</div>
+              <div class="arch-stage acc">
+                <strong>Tensor Cores + Per-SM TMEM Accumulator</strong>
+                Native FP4/FP8/BF16 Tensor Cores (up to 144 PFLOPS FP4 per 8-GPU HGX board); dedicated TMEM holds MMA accumulators.
+              </div>
+            </div>
+          </div>
+
+          <div class="chart-note">
+            Depicts a representative GEMM tile path, not a claim that every memory access traverses every box (e.g., GPU accesses may hit L2, bypass L1, or use TMA directly; Trainium DMAs transfer directly between HBM and SBUF).
+          </div>
+        </div>
+        <figcaption>
+          <strong>Figure 4.</strong> Memory-to-compute hierarchy for a representative GEMM tile on AWS Trainium3 versus NVIDIA B300 SXM, distinguishing Trainium's software-managed SBUF/PSUM from Blackwell Ultra's shared L2 cache, per-SM shared memory, and TMEM accumulator.
+        </figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Specification (Consistent Named SKUs)</th>
+              <th>1&times; Trainium3 / 16-Chip <code>trn3.48xlarge</code></th>
+              <th>1&times; B300 SXM / 8-GPU HGX B300</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>HBM3e capacity</td>
+              <td>144 GiB (~154.6 GB) / <strong>2,304 GiB (~2.47 TB)</strong></td>
+              <td>288 GB / <strong>up to 2,304 GB (2.3 TB)</strong></td>
+            </tr>
+            <tr>
+              <td>HBM3e bandwidth (nominal peak)</td>
+              <td>4.9 TB/s / <strong>78.4 TB/s</strong> (16 &times; 4.9)</td>
+              <td>Up to 8 TB/s / <strong>up to 64 TB/s</strong> (8 &times; 8)</td>
+            </tr>
+            <tr>
+              <td>FP4 / MXFP4 Tensor compute (vendor peak)</td>
+              <td>2,517 TFLOPS / <strong>40.3 PFLOPS</strong> (16 chips)</td>
+              <td>Up to 18 PFLOPS (board/8) / <strong>up to 144 PFLOPS</strong> (HGX board)</td>
+            </tr>
+            <tr>
+              <td>On-chip SRAM (different scopes!)</td>
+              <td><strong>Software-managed:</strong> 32 MiB SBUF + 2 MiB PSUM / core (256 MiB SBUF + 16 MiB PSUM / chip)</td>
+              <td><strong>Cache + local:</strong> 256 KB unified L1/SMEM bank (up to 228 KB SMEM) + TMEM / SM, plus shared L2</td>
+            </tr>
+            <tr>
+              <td>Scale-up interconnect</td>
+              <td>NeuronLink-v4: 2.56 TB/s/chip + NeuronSwitch-v1</td>
+              <td>NVLink 5 + NVSwitch: 1.8 TB/s/GPU (14.4 TB/s board)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>What the Hardware Comparison Actually Shows</h3>
+
+      <p>
+        Per package, a single B300 SXM carries nearly <strong>2x the HBM3e capacity</strong> (288 GB vs. ~154.6 GB), <strong>1.63x the HBM3e bandwidth</strong> (8.0 vs. 4.9 TB/s), and far higher peak FP4 compute. At the node level, however, a 16-chip <code>trn3.48xlarge</code> pools roughly the same total HBM3e capacity (~2.47 TB vs. 2.30 TB) and <strong>1.23x the nominal aggregate HBM3e bandwidth</strong> (78.4 TB/s vs. 64 TB/s) of an 8-GPU HGX B300 baseboard, trading far lower prefill compute (40.3 PFLOPS vs. up to 144 PFLOPS) for more aggregate memory bandwidth per node.
+      </p>
+
+      <p>
+        Comparing on-chip SRAM requires care because the two chips use SRAM differently. Trainium3 gives kernels 256 MiB of explicit, software-managed SBUF per chip (plus 16 MiB PSUM) with no hardware cache coherence; NVIDIA pairs per-SM local memory (up to 228 KB of a 256 KB unified bank on CC 10.3) and TMEM accumulators with a chip-wide hardware-managed L2 cache.
+      </p>
+
+      <h3>A Worked Bandwidth Bound and Natural Experiment</h3>
+
+      <p>
+        Using our audited single-token active logical weight footprint of <strong>55.760 GiB = 59.871 GB</strong> (decimal, <code>59,871,460,352 B</code>), we can compute a strict zero-overhead HBM-read floor (converting decimal <code>TB/s = 10<sup>12</sup> B/s</code>):
       </p>
 
       <ul>
-        <li><strong>Power throttling favors MXFP4 over MXFP8:</strong> TensorE rates both at 2,517 TFLOPS/chip (upconverting MXFP4 to MXFP8), yet full-chip UBenchX tests (<code>(M, N) = (128, 512)</code>, 8 cores active) measured <strong>~90% MFU for MXFP4</strong> vs. <strong>68.6% MFU for MXFP8</strong>.</li>
-        <li><strong>Topology trade-offs (different model scope):</strong> Multi-user <strong>GLM-5.3</strong> on standard <code>trn3.48xlarge</code> uses 16-stage pipelined prefill (keeping collectives intra-chip) and 128-rank <code>LNC=1</code> EP decode (2 experts/core), while Gen2 single-plane switches (<strong>Trainium3n</strong>) raise large-message all-to-all bandwidth <strong>2.8x</strong> over Gen1 dual-plane switches. <em>Bound:</em> these measure synthetic GEMMs and GLM-5.3, not Ergo.</li>
+        <li><strong>Plain 16-chip <code>trn3.48xlarge</code> (78.4 TB/s nominal):</strong> reading <code>59.871 GB</code> once takes at least <code>59.871 / 78,400 = 0.764 ms/token</code>, an ideal ceiling of <strong>1,309 tok/s</strong> before collectives, compute, or KV-cache reads.</li>
+        <li><strong>8-GPU HGX B300 (64.0 TB/s nominal):</strong> reading <code>59.871 GB</code> once takes at least <code>59.871 / 64,000 = 0.935 ms/token</code>, an ideal ceiling of <strong>1,069 tok/s</strong> before overhead.</li>
+        <li><strong>AWS Bedrock Trainium3 (&gt;400 output tok/s, vendor claim):</strong> under single-token, single-copy HBM reads with no speculative decoding or reuse, 400 tok/s requires <code>59.871 GB &times; 400 =</code> <strong>23.95 TB/s</strong> (~30.5% of one <code>trn3.48xlarge</code>'s 78.4 TB/s nominal bandwidth) (<a href="https://www.aboutamazon.com/amazon-ergo" target="_blank" rel="noopener">About Amazon</a>).</li>
+        <li><strong>AWS Bedrock Turbo on Trainium3 + Trainium3SR (up to 2,200 output tok/s, vendor claim):</strong> AWS states Trainium3 handles prefill while a separate SRAM-based companion chip handles decode (<a href="https://www.aboutamazon.com/news/aws/aws-trainium3sr-ai-inference-chip" target="_blank" rel="noopener">AWS Trainium3SR</a>). At 2,200 tok/s, a 78.4 TB/s HBM budget allows at most <strong>35.6 GB per emitted token</strong> (<code>78,400 / 2,200</code>), versus <strong>59.87 GB</strong> in our one-token ledger (131.7 TB/s required if streamed raw). Under the stated one-node, same-weight, no-other-traffic model, at least <strong>~24.2 GB/token (~40%)</strong> of those reads must be avoided or amortized, or aggregate bandwidth/node count must rise.</li>
+      </ul>
+
+      <div class="callout">
+        <strong>How this bound is falsified (and what it does not prove):</strong> Reaching 2,200 tok/s falsifies the <em>conjunction</em> of assumptions: one plain <code>trn3.48xlarge</code> node + this exact MXFP4/BF16 representation + full single-copy HBM weight reads + no speculative acceptance or weight reuse. Breaking <em>any</em> one of those assumptions (off-HBM SRAM decode, multi-node sharding, speculative decoding, or heavier quantization) breaks the ceiling. That ~24.2 GB/token gap is a conditional arithmetic bound, not a measured SRAM hit rate or physical SRAM size. Likewise, if the entire published MXFP4 weight payload were simultaneously SRAM-resident in that exact format, the serving chips collectively would need at least <strong>583.00 GiB</strong> for weights alone before activations, KV cache, or layout overhead; neither calculation identifies AWS's undisclosed Trainium3SR SRAM capacity, production chip count, or Bedrock serving precision.
+      </div>
+
+      <h3>Published Workloads and the NVIDIA Same-Hardware Control</h3>
+
+      <p>
+        On launch day, there is <strong>no published matched end-to-end Ergo MXFP4 benchmark comparing B300 SXM directly against Trainium3</strong>. In the co-authored <a href="https://lmsys.org/blog/2026-12-01-amazon-ergo/" target="_blank" rel="noopener">LMSYS / SGLang / NVIDIA launch blog</a>, B300 appears for a kernel-level optimization (a gather-free route finalize that halves per-layer finalize time on B300 at 448 tokens), while full end-to-end AgentX throughput curves are reported on <strong>GB300 NVL72</strong> (a distinct Grace-Blackwell rack, peaking at <code>43,874 tok/s/GPU</code> and <code>378.0 tok/s/user</code> at <code>c=1</code>, defined as <code>1 / p90 ITL</code> and not directly comparable to AWS's unspecified-methodology &gt;400 tok/s).
+      </p>
+
+      <p>
+        Crucially, that same LMSYS post provides a clean <strong>same-hardware control</strong> on 8&times; GB300 (TP8/EP8, synthetic <code>bs=1</code> greedy MXFP4): without a draft model, decode runs at <strong>8.70 ms/token</strong> (~115 tok/s); enabling the DSpark speculative draft model drops the exact same probe to <strong>3.78 ms/token</strong> (~265 tok/s, 2.30x faster) on identical HBM hardware without changing a single byte of SRAM. Combined with SemiAnalysis's public <a href="https://newsletter.semianalysis.com/p/trainium3-inferencex" target="_blank" rel="noopener">Trainium3 UBenchX / InferenceX report</a> (Nov 27, 2026; public text through Node-Level Topology), two independent hardware measurements stand out:
+      </p>
+
+      <ul>
+        <li><strong>Small-transfer HBM &rarr; SBUF bandwidth vs. datasheet peak:</strong> Against a nominal 612.5 GB/s ideal share per core (4.9 TB/s / 8), single-NeuronCore UBenchX measurements at 64 KiB transfers hit <strong>492 GB/s</strong> (80%) with static DMA descriptors versus <strong>398 GB/s</strong> (65%) with hardware DGE, closing the gap around 256 KiB.</li>
+        <li><strong>Power throttling favors MXFP4 over MXFP8 on Trainium3:</strong> TensorE rates both at 2,517 TFLOPS/chip (upconverting MXFP4 to MXFP8), yet full-chip UBenchX tests (<code>(M, N) = (128, 512)</code>, 8 cores active) measured <strong>~90% MFU for MXFP4</strong> vs. <strong>68.6% MFU for MXFP8</strong>.</li>
+        <li><strong>Topology trade-offs (different model scope):</strong> Multi-user <strong>GLM-5.3</strong> on standard <code>trn3.48xlarge</code> uses 16-stage pipelined prefill (keeping collectives intra-chip) and 128-rank <code>LNC=1</code> EP decode (2 experts/core), while Gen2 single-plane switches (<strong>Trainium3n</strong>) raise large-message all-to-all bandwidth <strong>2.8x</strong> over Gen1 dual-plane switches. <em>Bound:</em> these measure synthetic GEMMs and GLM-5.3, not Ergo end-to-end.</li>
       </ul>
 
       <h2>Public-Source Limitation</h2>
@@ -804,36 +1047,155 @@
   <script>
     (function () {
       var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      var figures = document.querySelectorAll('[data-gif-figure]');
-      figures.forEach(function (fig) {
-        var btn = fig.querySelector('[data-gif-btn]');
-        var img = fig.querySelector('[data-gif-img]');
-        var status = fig.querySelector('[data-gif-status]');
-        if (!btn || !img || !status) return;
 
-        var playLabel = img.getAttribute('data-play-label') || 'Play animation (GIF)';
-        var playingStatus = img.getAttribute('data-playing-status') || 'Playing GIF loop';
-        if (reducedMotion) {
-          status.textContent = 'Reduced motion enabled: static poster (click to play)';
+      // ---------- Figure 2: Interactive 6-step Packing Schematic ----------
+      var packSteps = [
+        { text: '1/6 Start: 32 contiguous BF16 weights along in (64 bytes)', badge: 'Source-audited: quantize_ergo_checkpoint.py', pill: '', dLit: false, sLit: false, pLit: false, pathLit: false, dataTxt: '32 x BF16 = 64 B', scaleTxt: 'No scale yet' },
+        { text: '2/6 Quantize & pack: 32 four-bit E2M1 values -> 16 uint8 bytes', badge: 'Source-audited: mxfp4.py (2 nibbles / U8)', pill: '', dLit: true, sLit: false, pLit: false, pathLit: false, dataTxt: '16 B U8 (32 x E2M1)', scaleTxt: 'Scale pending' },
+        { text: '3/6 Add 1 shared UE8M0 scale byte -> 17 bytes / 32 weights', badge: 'HF Archive: 17 B / 32 (4.25 bits/wt)', pill: 'orange', dLit: true, sLit: true, pLit: false, pathLit: false, dataTxt: '16 B U8 (32 x E2M1)', scaleTxt: '+ 1 B UE8M0 = 17 B' },
+        { text: '4/6 Lossless repack: same 32-value math, new 2D on-chip layout', badge: 'Documented recipe: pack_model (Ergo.mdx)', pill: 'teal', dLit: true, sLit: true, pLit: false, pathLit: false, dataTxt: '16 B U8 (32 x E2M1)', scaleTxt: '+ 1 B UE8M0 = 17 B' },
+        { text: '5/6 NKI ISA target in SBUF: 8 partitions x 4 elems + quadrant scales', badge: 'Documented ISA: nki.isa.nc_matmul_mx', pill: '', dLit: true, sLit: true, pLit: true, pathLit: false, dataTxt: '16 B U8 (32 x E2M1)', scaleTxt: '+ 1 B UE8M0 = 17 B' },
+        { text: '6/6 On-chip datapath: SBUF -> TensorE (nc_matmul_mx) -> PSUM (2 MiB)', badge: 'Documented ISA: SBUF -> TensorE -> PSUM', pill: 'teal', dLit: true, sLit: true, pLit: true, pathLit: true, dataTxt: '16 B U8 (32 x E2M1)', scaleTxt: '+ 1 B UE8M0 = 17 B' }
+      ];
+
+      var g1d = document.getElementById('pack-grid-1d');
+      var g2d = document.getElementById('pack-grid-2d');
+      var pDots = document.getElementById('pack-dots');
+      for (var i = 0; i < 32; i++) {
+        var c1 = document.createElement('div'); c1.className = 'wcell'; c1.textContent = i; g1d.appendChild(c1);
+        var c2 = document.createElement('div'); c2.className = 'wcell'; c2.textContent = i; g2d.appendChild(c2);
+      }
+      for (var d = 0; d < 6; d++) {
+        var dot = document.createElement('span'); dot.className = 'dot'; pDots.appendChild(dot);
+      }
+
+      var pStep = 4, pTimer = null;
+      function renderPack() {
+        var st = packSteps[pStep];
+        document.getElementById('pack-step-text').textContent = st.text;
+        var b = document.getElementById('pack-badge');
+        b.textContent = st.badge;
+        b.className = 'step-pill' + (st.pill ? ' ' + st.pill : '');
+        document.getElementById('pack-banner').style.borderLeftColor = st.pill === 'orange' ? '#ea580c' : (st.pill === 'teal' ? '#0f766e' : '#2563eb');
+        Array.from(g1d.children).forEach(function (el) { el.className = 'wcell' + (st.dLit ? ' lit' : ''); });
+        Array.from(g2d.children).forEach(function (el) { el.className = 'wcell ' + (st.pLit ? 'lit' : 'dim'); });
+        var cd = document.getElementById('pack-chip-data');
+        cd.textContent = st.dataTxt; cd.className = 'bchip' + (st.dLit ? ' blue' : '');
+        var cs = document.getElementById('pack-chip-scale');
+        cs.textContent = st.scaleTxt; cs.className = 'bchip' + (st.sLit ? ' orange' : '');
+        document.getElementById('pack-chip-qscale').className = 'bchip' + (st.pLit ? ' orange' : '');
+        document.getElementById('pack-chip-path').className = 'bchip' + (st.pathLit ? ' teal' : '');
+        Array.from(pDots.children).forEach(function (el, idx) { el.className = 'dot' + (idx === pStep ? ' on' : ''); });
+        document.getElementById('pack-status').textContent = pTimer
+          ? 'Playing step ' + (pStep + 1) + '/6'
+          : (reducedMotion ? 'Step ' + (pStep + 1) + '/6 (reduced motion)' : 'Step ' + (pStep + 1) + '/6 (paused)');
+      }
+      renderPack();
+
+      document.getElementById('pack-prev').addEventListener('click', function () { pStep = (pStep + 5) % 6; renderPack(); });
+      document.getElementById('pack-next').addEventListener('click', function () { pStep = (pStep + 1) % 6; renderPack(); });
+      document.getElementById('pack-play').addEventListener('click', function () {
+        var btn = this;
+        if (pTimer) {
+          clearInterval(pTimer); pTimer = null;
+          btn.setAttribute('aria-pressed', 'false'); btn.textContent = 'Play 6-step animation';
+          renderPack();
+        } else {
+          btn.setAttribute('aria-pressed', 'true'); btn.textContent = 'Pause';
+          pStep = 0; renderPack();
+          pTimer = setInterval(function () { pStep = (pStep + 1) % 6; renderPack(); }, 1650);
         }
+      });
 
-        var playing = false;
-        btn.addEventListener('click', function () {
-          playing = !playing;
-          if (playing) {
-            img.src = img.getAttribute('data-gif') + '?t=' + Date.now();
-            btn.setAttribute('aria-pressed', 'true');
-            btn.textContent = 'Pause (show static)';
-            status.textContent = playingStatus;
-          } else {
-            img.src = img.getAttribute('data-static');
-            btn.setAttribute('aria-pressed', 'false');
-            btn.textContent = playLabel;
-            status.textContent = reducedMotion
-              ? 'Reduced motion enabled: static poster (click to play)'
-              : 'Paused on static poster (click to play)';
-          }
+      // ---------- Figure 3: Interactive 8-step 128-Core Sharding Schematic ----------
+      var selectedExperts = [12, 47, 83, 118, 151, 189, 214, 241];
+      var ownerRanks = selectedExperts.map(function (e) { return Math.floor(e / 2); });
+      var shardSteps = [
+        { text: '1/8 Single-token decode (B=1): one token enters an MoE layer', ep: true, sub: 0 },
+        { text: '2/8 Router picks 8 of 256 MXFP4 experts (34 MiB each = 272 MiB)', ep: true, sub: 1 },
+        { text: '3/8 Whole-expert EP: at most 8 of 128 compute ranks run routed GEMMs', ep: true, sub: 2 },
+        { text: '4/8 Result at B=1: at least 120 of 128 ranks get no routed GEMM work', ep: true, sub: 3 },
+        { text: '5/8 Disaggregated decode (<=32 configured slots): pack_dec active', ep: false, sub: 0 },
+        { text: '6/8 Router picks the same 8 of 256 experts (272 MiB logical total)', ep: false, sub: 1 },
+        { text: '7/8 Expert-TP: every expert is split 128 ways (272 KiB ideal / rank)', ep: false, sub: 2 },
+        { text: '8/8 Result: all 128 compute ranks (64 HBM3e stacks) assigned routed work', ep: false, sub: 3 }
+      ];
+
+      var expGrid = document.getElementById('shard-exp-grid');
+      for (var e = 0; e < 256; e++) {
+        var ec = document.createElement('div'); ec.className = 'ecell'; expGrid.appendChild(ec);
+      }
+      var chipsGrid = document.getElementById('shard-chips-grid');
+      var coreEls = [];
+      for (var ch = 0; ch < 16; ch++) {
+        var box = document.createElement('div'); box.className = 'chip-box';
+        var lbl = document.createElement('div'); lbl.className = 'chip-lbl'; lbl.textContent = 'Trn3 #' + ch;
+        var cg = document.createElement('div'); cg.className = 'core-grid';
+        for (var cr = 0; cr < 8; cr++) {
+          var sq = document.createElement('div'); sq.className = 'core-sq';
+          cg.appendChild(sq); coreEls.push(sq);
+        }
+        box.appendChild(lbl); box.appendChild(cg); chipsGrid.appendChild(box);
+      }
+      var sDots = document.getElementById('shard-dots');
+      for (var sd = 0; sd < 8; sd++) {
+        var sdot = document.createElement('span'); sdot.className = 'dot'; sDots.appendChild(sdot);
+      }
+
+      var sStep = 6, sTimer = null;
+      function renderShard() {
+        var st = shardSteps[sStep];
+        document.getElementById('shard-step-text').textContent = st.text;
+        var sb = document.getElementById('shard-badge');
+        if (st.ep) {
+          sb.textContent = st.sub >= 2 ? 'Assigned routed GEMMs: <= 8 / 128 ranks (B=1)' : 'Mode A: Whole-Expert EP (B=1)';
+          sb.className = 'step-pill orange';
+          document.getElementById('shard-banner').style.borderLeftColor = '#ea580c';
+        } else {
+          sb.textContent = st.sub >= 2 ? 'Assigned routed GEMMs: 128 / 128 ranks (pack_dec)' : 'Mode B: pack_dec 128-way Expert-TP (<=32 slots)';
+          sb.className = 'step-pill';
+          document.getElementById('shard-banner').style.borderLeftColor = '#2563eb';
+        }
+        Array.from(expGrid.children).forEach(function (el, idx) {
+          var sel = st.sub >= 1 && selectedExperts.indexOf(idx) !== -1;
+          el.className = 'ecell' + (sel ? (st.ep ? ' ep' : ' tp') : '');
         });
+        document.getElementById('shard-exp-note').textContent = st.sub >= 1
+          ? 'Highlighted: 8 selected experts for 1 token'
+          : 'Waiting for router top-8 selection...';
+        coreEls.forEach(function (el, rank) {
+          var cls = 'core-sq';
+          if (st.sub >= 2) {
+            if (st.ep) { if (ownerRanks.indexOf(rank) !== -1) cls += ' ep'; }
+            else { cls += ' tp'; }
+          }
+          el.className = cls;
+        });
+        document.getElementById('shard-footer-note').textContent = st.ep
+          ? 'At B=1, whole-expert EP assigns at most 8 owner ranks; at 32 concurrent tokens, distinct routing can engage many more ranks.'
+          : '272 KiB/rank is the ideal 34 MiB / 128 split before alignment/padding. Shows work assignment, not measured utilization.';
+        Array.from(sDots.children).forEach(function (el, idx) {
+          el.className = 'dot' + (idx === sStep ? (st.ep ? ' on-orange' : ' on') : '');
+        });
+        document.getElementById('shard-status').textContent = sTimer
+          ? 'Playing step ' + (sStep + 1) + '/8'
+          : (reducedMotion ? 'Step ' + (sStep + 1) + '/8 (reduced motion)' : 'Step ' + (sStep + 1) + '/8 (paused)');
+      }
+      renderShard();
+
+      document.getElementById('shard-prev').addEventListener('click', function () { sStep = (sStep + 7) % 8; renderShard(); });
+      document.getElementById('shard-next').addEventListener('click', function () { sStep = (sStep + 1) % 8; renderShard(); });
+      document.getElementById('shard-play').addEventListener('click', function () {
+        var btn = this;
+        if (sTimer) {
+          clearInterval(sTimer); sTimer = null;
+          btn.setAttribute('aria-pressed', 'false'); btn.textContent = 'Play 8-step animation';
+          renderShard();
+        } else {
+          btn.setAttribute('aria-pressed', 'true'); btn.textContent = 'Pause';
+          sStep = 0; renderShard();
+          sTimer = setInterval(function () { sStep = (sStep + 1) % 8; renderShard(); }, 1700);
+        }
       });
     })();
   </script>
