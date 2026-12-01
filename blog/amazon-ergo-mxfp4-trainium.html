@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>What Auditing Amazon-FMR/Ergo's MXFP4 Release Reveals About AWS Trainium and NVIDIA B300 - Viraat Das</title>
-  <meta name="description" content="Auditing Amazon-FMR/Ergo's 626 GB MXFP4 checkpoint shows why B=3 is the earliest possible routed-expert crossover, why 2,200 tok/s exceeds a one-node fresh-read Trainium3 HBM/SBUF model, and how Trainium3SR, Trainium4, Google TPU 8i, and NVIDIA B300 compare.">
+  <title>I Had Gemini 4 Carbon Audit Amazon's 626 GB Ergo Weights and Found 5 Silicon Secrets AWS Didn't Put in the Keynote - Viraat Das</title>
+  <meta name="description" content="Without downloading a single shard, I pointed Gemini 4 Carbon at Amazon-FMR/Ergo's 626 GB MXFP4 tensor index, SGLang's converter, and AWS/NVIDIA ISA docs: uncovering the B=3 routed-expert flip, why 2,200 tok/s exceeds a one-node fresh-read Trainium3 HBM/SBUF model, and closed-source TP128 bounds vs. NVIDIA B300.">
 
   <link rel="canonical" href="https://www.viraat.dev/blog/amazon-ergo-mxfp4-trainium">
   <link rel="icon" type="image/jpeg" href="/assets/personal-website-pic.jpeg">
@@ -12,14 +12,14 @@
 
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://www.viraat.dev/blog/amazon-ergo-mxfp4-trainium">
-  <meta property="og:title" content="What Auditing Amazon-FMR/Ergo's MXFP4 Release Reveals About AWS Trainium and NVIDIA B300">
-  <meta property="og:description" content="Earliest routed-expert crossover at B=3, why 2,200 tok/s exceeds a one-node fresh-read Trainium3 HBM/SBUF model, and comparisons with Trainium3SR, Trainium4, Google TPU 8i, and NVIDIA B300.">
+  <meta property="og:title" content="I Had Gemini 4 Carbon Audit Amazon's 626 GB Ergo Weights and Found 5 Silicon Secrets AWS Didn't Put in the Keynote">
+  <meta property="og:description" content="Zero shards downloaded: reconstructing all 1,275 tensors exposed the earliest B=3 MoE crossover, why 2,200 tok/s exceeds a one-node fresh-read Trainium3 HBM/SBUF model, closed-source TP128 bounds, and 8x GB300 DSpark's 2.30x speedup.">
   <meta property="og:image" content="https://www.viraat.dev/assets/blog/ergo-decode-sharding-static.png">
 
   <meta property="twitter:card" content="summary_large_image">
   <meta property="twitter:url" content="https://www.viraat.dev/blog/amazon-ergo-mxfp4-trainium">
-  <meta property="twitter:title" content="What Auditing Amazon-FMR/Ergo's MXFP4 Release Reveals About AWS Trainium and NVIDIA B300">
-  <meta property="twitter:description" content="Earliest routed-expert crossover at B=3, why 2,200 tok/s exceeds a one-node fresh-read Trainium3 HBM/SBUF model, and comparisons with Trainium3SR, Trainium4, Google TPU 8i, and NVIDIA B300.">
+  <meta property="twitter:title" content="I Had Gemini 4 Carbon Audit Amazon's 626 GB Ergo Weights and Found 5 Silicon Secrets AWS Didn't Put in the Keynote">
+  <meta property="twitter:description" content="Zero shards downloaded: reconstructing all 1,275 tensors exposed the earliest B=3 MoE crossover, why 2,200 tok/s exceeds a one-node fresh-read Trainium3 HBM/SBUF model, closed-source TP128 bounds, and 8x GB300 DSpark's 2.30x speedup.">
   <meta property="twitter:image" content="https://www.viraat.dev/assets/blog/ergo-decode-sharding-static.png">
 
   <style>
@@ -675,24 +675,49 @@
     </nav>
 
     <header>
-      <h1>What Auditing Amazon-FMR/Ergo's MXFP4 Release Reveals About AWS Trainium and NVIDIA B300</h1>
-      <div class="meta">December 1, 2026 &middot; Viraat Das &middot; Hardware &amp; Systems Analysis</div>
+      <h1>I Had Gemini 4 Carbon Audit Amazon&rsquo;s 626 GB Ergo Weights and Found 5 Silicon Secrets AWS Didn&rsquo;t Put in the Keynote</h1>
+      <div class="meta">December 1, 2026 &middot; Viraat Das &middot; Adversarial Hardware &amp; Systems Audit</div>
     </header>
 
     <article>
       <p>
-        <strong>Routed experts take up 92% of Ergo on disk. One token uses a different mix.</strong> In 63 of <a href="https://huggingface.co/Amazon-FMR/Ergo" target="_blank" rel="noopener">Amazon-FMR/Ergo</a>'s 64 layers, the feed-forward block contains <strong>256 smaller neural networks called experts</strong>. For every token in each of those layers, a lightweight <strong>router</strong> picks <strong>8 of the 256 routed experts</strong> to run, while one <strong>shared expert</strong> always runs alongside the model's attention layers.
+        <strong>Zero shards downloaded. Every byte accounted for.</strong> When Amazon dropped <a href="https://huggingface.co/Amazon-FMR/Ergo" target="_blank" rel="noopener">Amazon-FMR/Ergo</a> at re:Invent (a 1.1-trillion-parameter open-weights coding MoE, <code>625.99 GB</code> / <code>583.00 GiB</code> in MXFP4, paired with a headline <strong>2,200 output tokens/second</strong> Turbo preview), I didn&rsquo;t rent an 8&times; Blackwell box or spend hours pulling 65 <code>.safetensors</code> files. Instead, <strong>I pointed Gemini 4 Carbon straight at the raw 1,275-tensor index, SGLang&rsquo;s day-zero converter PR, AWS&rsquo;s low-level Neuron NKI instruction manuals, and NVIDIA&rsquo;s B300 datasheets, and told it to tear my assumptions apart like an adversarial silicon reviewer.</strong>
+      </p>
+
+      <p>
+        In 63 of Ergo&rsquo;s 64 layers, the feed-forward block holds <strong>256 smaller neural networks called experts</strong>; for every token, a lightweight <strong>router</strong> picks <strong>8 routed experts</strong> to run alongside <strong>1 always-on shared expert</strong> and attention. Following those exact bytes onto physical wires uncovered five hardware realities hiding behind the launch slides:
       </p>
 
       <div class="thesis">
-        <strong>What we found by auditing the published 626 GB MXFP4 checkpoint against AWS and NVIDIA hardware specs:</strong> (1) at one token, unquantized layers make up <strong>70%</strong> of active logical weight bytes, yet under uniform independent routing a forward step of just <strong>three tokens (<code>B = 3</code>)</strong> flips routed experts past 50%; (2) AWS's 2,200 tokens/second Turbo claim breaks a plain 16-chip Trainium3 node's single-node HBM budget by ~24.2 GB/token, and all 128 cores' ordinary on-chip scratchpad memory (4.295 GB total) is more than 5.6x too small to close that gap alone; and (3) reconciling these findings with NVIDIA's B300 exposes a per-device vs. physical-box reversal where software controls like speculative decoding move decode latency 2.3x on unchanged hardware.
+        <strong>The 5 Silicon Secrets Inside <code>Amazon-FMR/Ergo</code>:</strong> (1) <strong>The 3-Token Flip:</strong> routed experts are <strong>91.85%</strong> on disk yet only <strong>30.01%</strong> of a single token&rsquo;s active weights, with <strong>three tokens (<code>B = 3</code>)</strong> as the earliest possible crossover past 50% (and single-user <code>DSpark</code> speculative decoding on GPUs verifies <strong>9 positions per step</strong>); (2) <strong>The 2,200 tok/s HBM Wall:</strong> AWS&rsquo;s Turbo preview exceeds a plain 16-chip <code>trn3.48xlarge</code>&rsquo;s fresh-read HBM budget by ~24.2 GB/token, and all 128 cores&rsquo; on-chip <code>SBUF</code> (4.295 GB total) is <strong>5.64&times; too small</strong> to hide it; (3) <strong>Closed-Source <code>TP128</code> Contradictions:</strong> without seeing unreleased <code>sglang-neuron</code> code, 8&times;1M context slots rule out naive 16-copy KV replication (4.0&ndash;8.0 TiB vs. 2.25 TiB HBM), while 128-way <code>pack_dec</code> squeezes <code>down_proj</code> to <strong>8 SBUF partitions</strong> against NKI&rsquo;s 32-partition floor under a nonlinear per-expert RMSNorm; (4) <strong>The Hidden <code>K</code>-Swizzle:</strong> offline weight repacking preserves archival scales only if incoming activations align contraction indices before <code>nki.isa.quantize_mx</code> (which uses a 2&times; larger UE8M0 scale than sample OCP); and (5) <strong>The B300 Box Reversal &amp; DSpark Control:</strong> 16-chip <code>trn3.48xlarge</code> out-bandwidths an 8-GPU HGX B300 box (<code>78.4</code> vs. <code>62&ndash;64 TB/s</code>), while LMSYS&rsquo;s synthetic 8&times; GB300 <code>bs=1</code> control drops from <strong>8.70 ms/token</strong> (no draft) to <strong>3.78 ms/token</strong> (<strong>2.30&times; faster</strong>) with <code>DSpark</code> on unchanged HBM.
       </div>
 
+      <h2 id="process">How We Audited 626 GB of Weights Without Downloading a Single Shard</h2>
+
       <p>
-        Everything below comes from reconstructing the exact byte ledger from Hugging Face's published checkpoint metadata, checking the upstream SGLang converter and AWS Neuron instruction specs, and testing vendor speed claims against physical memory bounds. Jump to <a href="#trainium4">Trainium4 vs. Google TPU 8i/8i Max and NVIDIA Blackwell</a> for the 1M-context KV crossover and next-generation hardware comparison; the full byte ledger, hardware spec table, and source provenance live in <a href="#methods">Methods</a> at the bottom.
+        You don&rsquo;t need weights loaded into VRAM to catch a physics bottleneck: you need exact tensor shapes, exact bit-packing code, and primary silicon manuals. Here is the four-pass adversarial workflow I ran with <strong>Gemini 4 Carbon</strong> before jumping to <a href="#trainium4">Trainium4 CPTC vs. Google TPU 8i/8i Max</a> and <a href="#methods">Methods</a>:
       </p>
 
-      <h2 id="amazon-launch">Where Trainium Enters Ergo</h2>
+      <div class="launch-grid" role="region" aria-label="Four-pass adversarial hardware audit workflow with Gemini 4 Carbon">
+        <div class="launch-card trn">
+          <strong>Pass 1: Zero-Download Byte Reconstruction</strong>
+          Parsed <code>config.json</code> + all 1,275 tensor entries in <code>model.safetensors.index.json</code> against SGLang PR #54467 (<code>quantize_ergo_checkpoint.py</code>, <code>mxfp4.py</code>, <code>ergo.py</code>), reconciling all <code>625,993,710,592</code> indexed bytes to the exact byte.
+        </div>
+        <div class="launch-card sram">
+          <strong>Pass 2: Router &amp; Speculative-Verify Math</strong>
+          When Pass 1 showed 70% unquantized bytes at <code>B=1</code>, Gemini 4 Carbon attacked my thesis: deriving the <code>B* = 2.38</code> coupon-collector curve, the distribution-free <code>B = 3</code> floor, and <code>Ergo-dspark</code>&rsquo;s 9-position single-user verify step.
+        </div>
+        <div class="launch-card trn">
+          <strong>Pass 3: NKI ISA &amp; HBM Contradiction Proofs</strong>
+          Cross-checked Bedrock&rsquo;s 2,200 tok/s claim and closed-source <code>sglang-neuron</code> flags against <code>trn3.48xlarge</code>&rsquo;s 78.4 TB/s HBM, 4.295 GB node <code>SBUF</code>, and NKI <code>nc_matmul_mx</code> / <code>quantize_mx</code> partition minimums.
+        </div>
+        <div class="launch-card gpu">
+          <strong>Pass 4: Same-Unit Silicon Normalization</strong>
+          Reconciled conflicting NVIDIA B300 datasheets, separated <code>W4A4</code> marketing TFLOPS from SGLang&rsquo;s actual <code>W4A8</code> path, checked LMSYS&rsquo;s synthetic 8&times; GB300 <code>DSpark</code> control (<code>8.70 &rarr; 3.78 ms/tok</code>), and modeled 1M-context KV against Trainium4 CPTC and TPU 8i.
+        </div>
+      </div>
+
+      <h2 id="amazon-launch">First Reality Check: Where Trainium Actually Enters Ergo (Hint: Not Pretraining)</h2>
 
       <p>
         Amazon's December 1 launch posts (<a href="https://www.aboutamazon.com/amazon-ergo" target="_blank" rel="noopener">Introducing Amazon Ergo</a> and <a href="https://www.aboutamazon.com/news/aws/aws-trainium3sr-ai-inference-chip" target="_blank" rel="noopener">AWS Trainium3SR</a>) draw a clear line around where Trainium actually participates. Standard Bedrock pricing is <strong>$1/M input tokens</strong>, <strong>$0.03/M cached input tokens</strong>, and <strong>$3/M output tokens</strong> (corroborated on the <a href="https://aws.amazon.com/products/ergo/" target="_blank" rel="noopener">AWS Ergo product page</a>), with Turbo pricing unannounced at launch.
@@ -725,7 +750,7 @@
         <strong>Task-level outcomes vs. accelerator rates:</strong> On Amazon's private held-out <strong>AI SWE (FMR-Bench)</strong> tasks (<a href="https://www.aboutamazon.com/amazon-ergo#ergo2-bars-ai-swe-h" target="_blank" rel="noopener">pass@1</a>, <a href="https://www.aboutamazon.com/amazon-ergo#ergo2-bars-cost-h" target="_blank" rel="noopener">time &amp; cost</a>), Ergo scores <strong>65.4</strong> vs. Kimi K3.1 Pro's <strong>58.6</strong> pass@1, averaging <strong>14.3 vs. 21.7 minutes</strong> (~34% shorter elapsed time / 1.52&times; task rate) and <strong>$1.41 vs. $1.58</strong> (~11% lower cost) per task. For perspective on the same pair, Amazon's public <strong>DeepSWE</strong> runs reverse the order (Kimi K3.1 Pro <strong>77.9%</strong> vs. Ergo <strong>74.2%</strong> pass@1, <a href="https://www.aboutamazon.com/amazon-ergo#ergo2-bench-region" target="_blank" rel="noopener">benchmark table</a>). End-to-end task time and cost reflect reasoning length, tool execution, and API pricing rather than raw tok/s, and neither benchmark couples to the Turbo configuration or NVIDIA B300.
       </div>
 
-      <h2>1. Routed Experts Are 92% on Disk, 30% at One Token, and Over 50% by Three Tokens</h2>
+      <h2>Discovery 1: Routed Experts Are 92% on Disk, 30% at One Token, and Flip Past 50% at <code>B = 3</code></h2>
 
       <p>
         Amazon quantized only the 256 routed experts in the primary MXFP4 release, packing each 32-weight block into <strong>17 bytes</strong> (16 bytes of 4-bit weights plus 1 shared scale byte, or 4.25 bits/weight). Attention, the leading dense layer, the always-on shared expert, embeddings, and the 262K-vocabulary output head remain in 16-bit BF16 or 32-bit FP32.
@@ -923,7 +948,7 @@
         <strong>Why single-user DSpark can change the picture (<code>B = 9</code> verified positions):</strong> At launch, <a href="https://huggingface.co/Amazon-FMR/Ergo-dspark/raw/main/config.json" target="_blank" rel="noopener"><code>Amazon-FMR/Ergo-dspark</code></a> sets <code>block_size = 8</code>, which SGLang resolves to <code>gamma = 8</code> and <strong>9 verified positions per step</strong> (1 anchor + 8 draft tokens; <a href="https://github.com/JustinTong0323/sglang/blob/f27c133cb24dbfc9c139628b81582212ff533d83/python/sglang/srt/speculative/dspark_components/dspark_config.py#L153-L154" target="_blank" rel="noopener"><code>dspark_config.py#L153-L154</code></a>, <a href="https://github.com/sgl-project/sglang/blob/259ec905f8f15168f92e4bd61d6fb9ed847f9130/docs/cookbook/autoregressive/Amazon/Ergo.mdx#L401-L404" target="_blank" rel="noopener"><code>Ergo.mdx#L401-L404</code></a>). Because adjacent draft tokens are correlated, the 9-position union is bounded by <strong>8 to 72 experts/layer</strong> (<strong>16.734 to 150.609 GiB</strong>; <code>63.626</code> experts/layer or <code>133.094 GiB</code> holds only under i.i.d. uniform routing), showing how one-user DSpark can cross the 1,176-pair threshold without claiming a measured bottleneck flip. Separately, Ergo's nonlinear per-expert RMSNorm (<a href="https://github.com/JustinTong0323/sglang/blob/f27c133cb24dbfc9c139628b81582212ff533d83/python/sglang/srt/models/ergo.py#L1312-L1320" target="_blank" rel="noopener"><code>ergo.py#L1312-L1320</code></a>) forbids summing all outputs before normalization, while packing communications (<code>pack_shared_routed</code> + <code>all_reduce</code>) and batching remain legal, so collective counts or occupancy cannot be inferred from nonlinearity alone.
       </div>
 
-      <h2>2. Why 2,200 tok/s Exceeds a One-Node Fresh-Read Trainium3 HBM/SBUF Model</h2>
+      <h2>Discovery 2: Why 2,200 tok/s Exceeds a One-Node Fresh-Read Trainium3 HBM/SBUF Model</h2>
 
       <p>
         We next tested Amazon's headline Bedrock speeds against the physical memory bandwidth of a standard 16-chip AWS <code>trn3.48xlarge</code> node (16 Trainium3 chips &times; 4.9 TB/s = <strong>78.4 TB/s</strong> nominal off-chip HBM3e bandwidth) (<a href="https://awsdocs-neuron.readthedocs-hosted.com/en/latest/about-neuron/arch/neuron-hardware/trainium3.html" target="_blank" rel="noopener">AWS Neuron Trn3</a>).
@@ -991,14 +1016,14 @@
         </figcaption>
       </figure>
 
-      <h2>3. Serving MXFP4 on Trainium3 Means Splitting Experts 128 Ways at Low Slot Counts, and Repacking Weights</h2>
+      <h2>Discoveries 3 &amp; 4: Reverse-Engineering Closed-Source <code>sglang-neuron</code>: <code>pack_dec</code>&rsquo;s 8-Partition Squeeze, the 8-TiB KV Contradiction, and the Hidden <code>K</code>-Swizzle</h2>
 
       <p>
         On a standard 16-chip <code>trn3.48xlarge</code>, SGLang's Trainium plugin exposes <strong>128 physical NeuronCore-v4 compute ranks</strong> (<code>--tp-size 128</code> at <code>LNC=1</code>) backed by <strong>64 HBM3e stacks</strong> (4 stacks per chip, each 36 GiB stack shared by two cores, giving an 18 GiB budget per rank) (<a href="https://github.com/sgl-project/sglang/blob/259ec905f8f15168f92e4bd61d6fb9ed847f9130/docs/cookbook/autoregressive/Amazon/Ergo.mdx#L529" target="_blank" rel="noopener">Ergo.mdx</a>).
       </p>
 
       <p>
-        When a disaggregated decode node is configured with <strong>at most 32 request slots</strong>, the documented recipe activates a second weight pack (<code>pack_dec</code>) that splits <em>every</em> 34 MiB routed expert across all 128 compute ranks (<strong>272 KiB</strong> ideal share per rank before alignment/padding) (<a href="https://github.com/sgl-project/sglang/blob/259ec905f8f15168f92e4bd61d6fb9ed847f9130/docs/cookbook/autoregressive/Amazon/Ergo.mdx#L547-L553" target="_blank" rel="noopener">Ergo.mdx</a>). At batch size <code>B = 1</code>, keeping each expert whole on one owner rank lets top-8 routing assign routed GEMMs to <strong>at most 8 ranks</strong>, leaving <strong>at least 120</strong> compute ranks with no routed GEMM work. (At 32 concurrent tokens, distinct routing can engage many more ranks, so <code>&le; 32</code> is a configured-slot threshold for load balance rather than a measured active batch or an SBUF capacity limit, since an expert can be tiled through SBUF.)
+        When a disaggregated decode node is configured with <strong>at most 32 request slots</strong>, the documented recipe activates a second weight pack (<code>pack_dec</code>) that splits <em>every</em> 34 MiB routed expert across all 128 compute ranks (<strong>272 KiB</strong> ideal share per rank before alignment/padding) (<a href="https://github.com/sgl-project/sglang/blob/259ec905f8f15168f92e4bd61d6fb9ed847f9130/docs/cookbook/autoregressive/Amazon/Ergo.mdx#L547-L553" target="_blank" rel="noopener">Ergo.mdx</a>). At batch size <code>B = 1</code>, keeping each expert whole on one owner rank lets top-8 routing assign routed GEMMs to <strong>at most 8 ranks</strong>, leaving <strong>at least 120</strong> compute ranks with no routed GEMM work. Look at what Gemini 4 Carbon caught inside that 128-way split, though: dividing <code>moe_intermediate_size = 4,096</code> across 128 ranks leaves just <strong>32 intermediate elements per rank</strong>, so in 4-packed <code>float4_e2m1fn_x4</code>, <code>down_proj</code> spans <strong>only 8 SBUF partitions</strong>, 4&times; narrower than the documented <strong>32-partition minimum</strong> of <a href="https://awsdocs-neuron.readthedocs-hosted.com/en/latest/nki/api/generated/nki.isa.quantize_mx.html" target="_blank" rel="noopener"><code>nki.isa.quantize_mx</code></a> and <a href="https://awsdocs-neuron.readthedocs-hosted.com/en/latest/nki/api/generated/nki.isa.nc_matmul_mx.html" target="_blank" rel="noopener"><code>nki.isa.nc_matmul_mx</code></a> Row Tiling Mode (<code>row_size &isin; {32, 64, 128}</code>), while Ergo's nonlinear per-expert RMSNorm forbids summing the 8 selected experts' unnormalized outputs into one 64-partition (<code>K = 256</code>) matmul inside PSUM before normalization.
       </p>
 
       <!-- Figure 4: Interactive 8-step 128-Core Sharding Schematic -->
@@ -1076,7 +1101,7 @@
       </p>
 
       <p>
-        Rearranging stored weight values <em>together with</em> their block scales can preserve the quantized weights <strong>if</strong> the runtime aligns the matching activation contraction indices. However, AWS NKI's standard strided mapping can group values spaced by <code>K/4</code>, and because <code>sglang_neuron.models.ergo</code> is not yet published in <a href="https://github.com/sgl-project/sglang-neuron" target="_blank" rel="noopener"><code>sgl-project/sglang-neuron</code></a>, public documentation does not prove how <code>pack_model</code> arranges scales and activations or whether it matches GPU kernels numerically.
+        Rearranging stored weight values <em>together with</em> their block scales can preserve the quantized weights <strong>if</strong> the runtime aligns the matching activation contraction indices before online quantization. However, AWS NKI's standard <code>[M=128, K=512]</code> strided mapping groups values spaced by <code>K/4 = 128</code> indices rather than 32 contiguous row elements, <a href="https://awsdocs-neuron.readthedocs-hosted.com/en/latest/nki/api/generated/nki.isa.quantize_mx.html" target="_blank" rel="noopener"><code>nki.isa.quantize_mx</code></a> documents a <strong>2&times; larger UE8M0 block scale</strong> than the sample OCP conversion algorithm, and because <code>sglang_neuron.models.ergo</code> is not yet published in <a href="https://github.com/sgl-project/sglang-neuron" target="_blank" rel="noopener"><code>sgl-project/sglang-neuron</code></a>, public documentation does not prove how <code>pack_model</code> arranges scales and activations or whether it matches GPU kernels numerically.
       </p>
 
       <!-- Figure 5: Interactive 6-step Packing Schematic -->
@@ -1145,7 +1170,7 @@
         </figcaption>
       </figure>
 
-      <h2 id="b300-comparison">4. Reconciling Our Findings With NVIDIA B300</h2>
+      <h2 id="b300-comparison">Discovery 5: The B300 vs. Trainium3 Box Reversal and LMSYS&rsquo;s 2.30&times; DSpark Control</h2>
 
       <p>
         How do these three findings reconcile against NVIDIA's Blackwell Ultra (<strong>B300 SXM</strong>, GB110, Compute Capability 10.3)? Comparing consistent named hardware exposes an immediate <strong>per-device versus physical-box reversal</strong>.
@@ -1311,7 +1336,7 @@
       <ul>
         <li><strong>70% of single-token weight bytes is not 70% of operations or prefill FLOPs, and 108 vs. 40.3 PFLOPS is not an inference-speed ratio:</strong> On vendor datasheets, an 8-GPU HGX B300 lists <strong>108 PFLOPS dense FP4</strong> (Ergo's top-8 routing is not 2:4 structured sparsity, so 144 PFLOPS does not apply) and roughly <strong>~2,250 TFLOPS dense BF16 per GPU</strong> versus Trainium3's <strong>40.3 PFLOPS</strong> (16-chip equal listed peak for MXFP4 and MXFP8) and <strong>671 TFLOPS dense BF16 per chip</strong>. However, NVIDIA's 108 PFLOPS figure is dense <strong>FP4&times;FP4 (W4A4)</strong>, whereas SGLang's published Blackwell Ergo path runs <strong>4-bit weights &times; 8-bit activations (W4A8)</strong> and performs a one-time SM103 weight rearrangement on load (<a href="https://github.com/JustinTong0323/sglang/blob/f27c133cb24dbfc9c139628b81582212ff533d83/python/sglang/srt/layers/quantization/mxfp4.py#L408-L434" target="_blank" rel="noopener"><code>mxfp4.py#L408-L434</code></a>, <a href="https://lmsys.org/blog/2026-12-01-amazon-ergo/" target="_blank" rel="noopener">LMSYS</a>). Trainium3's <code>nc_matmul_mx</code> likewise runs mixed <code>MXFP8 &times; MXFP4</code> with equal listed throughput for MXFP4 and MXFP8. Because of that operand-precision difference and workload-dependent bottlenecks, there is <strong>no direct inference-speed ratio from 108 vs. 40.3 PFLOPS</strong>.</li>
         <li><strong>Scratchpad vs. L2/TMEM changes how tiles behave:</strong> Trainium3's 32 MiB/core SBUF gives kernels deterministic, large local staging with zero cache-eviction surprises, while requiring explicit DMA scheduling and offline Neuron layout packing. B300's chip-wide L2 cache can retain hot non-routed weights across SMs, while 256 KB per-SM unified banks and TMEM feed 5th-Gen Tensor Cores (with SM103 kernels also performing one-time load-time weight rearrangement in SGLang).</li>
-        <li><strong>Observed workloads prove software moves speeds as much as silicon:</strong> There is <strong>no matched public end-to-end Ergo MXFP4 benchmark comparing B300 SXM directly against Trainium3</strong>. The <a href="https://lmsys.org/blog/2026-12-01-amazon-ergo/" target="_blank" rel="noopener">LMSYS launch blog</a> reports a B300-specific route-finalize kernel halving per-layer finalize time at 448 tokens, while its full AgentX curves run on <strong>GB300 NVL72</strong> (reaching <code>43,874 total processed tok/s/GPU</code> incl. cached inputs at <code>c=64</code>, and <code>378.0 tok/s/user</code> as <code>1 / p90 ITL</code> at <code>c=1</code>). Crucially, LMSYS's <strong>same-hardware control</strong> on 8&times; GB300 (synthetic <code>bs=1</code> greedy MXFP4) drops latency from <strong>8.70 ms/token</strong> (no draft) to <strong>3.78 ms/token</strong> (2.30x faster) with DSpark speculative decoding on unchanged HBM.</li>
+        <li><strong>Observed workloads prove software moves speeds as much as silicon:</strong> There is <strong>no matched public end-to-end Ergo MXFP4 benchmark comparing B300 SXM directly against Trainium3</strong> (and scaling B300 SXM to 16 GPUs across <code>2&times;8</code> nodes crosses RDMA, forcing SGLang's <a href="https://github.com/sgl-project/sglang/blob/259ec905f8f15168f92e4bd61d6fb9ed847f9130/docs/src/snippets/configs/amazon/ergo.jsx" target="_blank" rel="noopener"><code>ergo.jsx</code></a> to disable fused <code>MegaMoE</code> in favor of <code>--deepep-v2-mode hybrid</code>). The <a href="https://lmsys.org/blog/2026-12-01-amazon-ergo/" target="_blank" rel="noopener">LMSYS launch blog</a> lists B300 AgentX curves under <em>&ldquo;What's next,&rdquo;</em> reporting a B300-specific route-finalize kernel halving per-layer finalize time at 448 tokens while running full AgentX curves on <strong>GB300 NVL72</strong> (reaching <code>43,874 total processed tok/s/GPU</code> incl. ~98&ndash;99% cached inputs at <code>c=64</code>, and <code>378.0 tok/s/user</code> as <code>1 / p90 ITL</code> at <code>c=1</code>). Crucially, LMSYS's <strong>same-hardware control</strong> on 8&times; GB300 (synthetic <code>bs=1</code> greedy MXFP4) drops latency from <strong>8.70 ms/token (114.9 tok/s)</strong> without a draft to <strong>3.78 ms/token (264.6 tok/s, 2.30&times; faster)</strong> with DSpark speculative decoding on unchanged HBM.</li>
         <li><strong>Independent Trainium3 microbenchmarks show real gaps below datasheet peaks:</strong> In <a href="https://newsletter.semianalysis.com/p/trainium3-inferencex" target="_blank" rel="noopener">SemiAnalysis's public UBenchX report</a> (Nov 27, 2026; public text through Node-Level Topology), single-core 64 KiB HBM &rarr; SBUF loads hit <strong>492 GB/s</strong> (static descriptors) vs. <strong>398 GB/s</strong> (hardware DGE) against 612.5 GB/s nominal (closing around 256 KiB); full-chip <code>(128, 512)</code> GEMMs sustained <strong>~90% MFU for MXFP4</strong> vs. <strong>68.6% MFU for MXFP8</strong> under power throttling; and on multi-user <strong>GLM-5.3</strong> (a different model), Gen2 single-plane <strong>Trainium3n</strong> switches raised large-message all-to-all bandwidth <strong>2.8x</strong> over Gen1 dual-plane switches.</li>
       </ul>
 
@@ -1330,7 +1355,7 @@
         Declaring a "winner" from mismatched workloads would be dishonest. A genuinely paired B300 SXM vs. Trainium3 result would require the <strong>same checkpoint</strong> (<code>Amazon-FMR/Ergo</code> MXFP4), <strong>same prompt/context length</strong>, <strong>same concurrency/batch</strong>, <strong>same draft policy</strong> (either both without DSpark or both with it), and the <strong>same per-user decode metric</strong> (such as p50/p90 inter-token latency alongside TTFT).
       </p>
 
-      <h2 id="trainium4">5. What Sets Trainium4 Apart for Ergo, and How Google TPU 8i/8i Max and NVIDIA Blackwell Compare</h2>
+      <h2 id="trainium4">Bonus Discovery: The 914k-Token KV Crossover: Trainium4 CPTC vs. Google TPU 8i/8i Max and Blackwell</h2>
 
       <p>
         In single-token decode (<code>B = 1</code>), Ergo's active weights total <strong>55.76 GiB</strong> (<code>39.03 GiB</code> non-routed + <code>16.73 GiB</code> routed), while its 16 global attention layers add 64 KiB/token in BF16 or 32 KiB/token in FP8. In BF16, global KV reaches 64.00 GiB at 1M tokens and overtakes active weights at <strong>~914k tokens</strong>. In FP8 (as used in LMSYS's AgentX release), global KV stays at 32.00 GiB and remains below active weights across the entire 1M window.
