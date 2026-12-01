@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>What Auditing Amazon-FMR/Ergo's MXFP4 Release Reveals About AWS Trainium and NVIDIA B300 - Viraat Das</title>
-  <meta name="description" content="Auditing Amazon-FMR/Ergo's 626 GB MXFP4 checkpoint reveals a batch-size 3 crossover where routed experts overtake unquantized layers, why 2,200 tok/s breaks single-node HBM and ordinary Trainium3 SBUF, and how those findings reconcile with NVIDIA B300.">
+  <meta name="description" content="Auditing Amazon-FMR/Ergo's 626 GB MXFP4 checkpoint shows why B=3 is the earliest possible routed-expert crossover, why 2,200 tok/s exceeds a one-node fresh-read Trainium3 HBM/SBUF model, and how Trainium3SR, Trainium4, Google TPU 8i, and NVIDIA B300 compare.">
 
   <link rel="canonical" href="https://www.viraat.dev/blog/amazon-ergo-mxfp4-trainium">
   <link rel="icon" type="image/jpeg" href="/assets/personal-website-pic.jpeg">
@@ -13,13 +13,13 @@
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://www.viraat.dev/blog/amazon-ergo-mxfp4-trainium">
   <meta property="og:title" content="What Auditing Amazon-FMR/Ergo's MXFP4 Release Reveals About AWS Trainium and NVIDIA B300">
-  <meta property="og:description" content="A batch-size 3 crossover in active weights, why 2,200 tok/s exceeds plain Trainium3 HBM and SBUF, and a rigorous hardware reconciliation with NVIDIA B300.">
+  <meta property="og:description" content="Earliest routed-expert crossover at B=3, why 2,200 tok/s exceeds a one-node fresh-read Trainium3 HBM/SBUF model, and comparisons with Trainium3SR, Trainium4, Google TPU 8i, and NVIDIA B300.">
   <meta property="og:image" content="https://www.viraat.dev/assets/blog/ergo-decode-sharding-static.png">
 
   <meta property="twitter:card" content="summary_large_image">
   <meta property="twitter:url" content="https://www.viraat.dev/blog/amazon-ergo-mxfp4-trainium">
   <meta property="twitter:title" content="What Auditing Amazon-FMR/Ergo's MXFP4 Release Reveals About AWS Trainium and NVIDIA B300">
-  <meta property="twitter:description" content="A batch-size 3 crossover in active weights, why 2,200 tok/s exceeds plain Trainium3 HBM and SBUF, and a rigorous reconciliation with NVIDIA B300.">
+  <meta property="twitter:description" content="Earliest routed-expert crossover at B=3, why 2,200 tok/s exceeds a one-node fresh-read Trainium3 HBM/SBUF model, and comparisons with Trainium3SR, Trainium4, Google TPU 8i, and NVIDIA B300.">
   <meta property="twitter:image" content="https://www.viraat.dev/assets/blog/ergo-decode-sharding-static.png">
 
   <style>
@@ -923,7 +923,7 @@
         <strong>Why single-user DSpark can change the picture (<code>B = 9</code> verified positions):</strong> At launch, <a href="https://huggingface.co/Amazon-FMR/Ergo-dspark/raw/main/config.json" target="_blank" rel="noopener"><code>Amazon-FMR/Ergo-dspark</code></a> sets <code>block_size = 8</code>, which SGLang resolves to <code>gamma = 8</code> and <strong>9 verified positions per step</strong> (1 anchor + 8 draft tokens; <a href="https://github.com/JustinTong0323/sglang/blob/f27c133cb24dbfc9c139628b81582212ff533d83/python/sglang/srt/speculative/dspark_components/dspark_config.py#L153-L154" target="_blank" rel="noopener"><code>dspark_config.py#L153-L154</code></a>, <a href="https://github.com/sgl-project/sglang/blob/259ec905f8f15168f92e4bd61d6fb9ed847f9130/docs/cookbook/autoregressive/Amazon/Ergo.mdx#L401-L404" target="_blank" rel="noopener"><code>Ergo.mdx#L401-L404</code></a>). Because adjacent draft tokens are correlated, the 9-position union is bounded by <strong>8 to 72 experts/layer</strong> (<strong>16.734 to 150.609 GiB</strong>; <code>63.626</code> experts/layer or <code>133.094 GiB</code> holds only under i.i.d. uniform routing), showing how one-user DSpark can cross the 1,176-pair threshold without claiming a measured bottleneck flip. Separately, Ergo's nonlinear per-expert RMSNorm (<a href="https://github.com/JustinTong0323/sglang/blob/f27c133cb24dbfc9c139628b81582212ff533d83/python/sglang/srt/models/ergo.py#L1312-L1320" target="_blank" rel="noopener"><code>ergo.py#L1312-L1320</code></a>) forbids summing all outputs before normalization, while packing communications (<code>pack_shared_routed</code> + <code>all_reduce</code>) and batching remain legal, so collective counts or occupancy cannot be inferred from nonlinearity alone.
       </div>
 
-      <h2>2. AWS's 2,200 tok/s Claim Breaks One Trainium3 Node's HBM, and Ordinary SBUF Is 5.6x Too Small</h2>
+      <h2>2. Why 2,200 tok/s Exceeds a One-Node Fresh-Read Trainium3 HBM/SBUF Model</h2>
 
       <p>
         We next tested Amazon's headline Bedrock speeds against the physical memory bandwidth of a standard 16-chip AWS <code>trn3.48xlarge</code> node (16 Trainium3 chips &times; 4.9 TB/s = <strong>78.4 TB/s</strong> nominal off-chip HBM3e bandwidth) (<a href="https://awsdocs-neuron.readthedocs-hosted.com/en/latest/about-neuron/arch/neuron-hardware/trainium3.html" target="_blank" rel="noopener">AWS Neuron Trn3</a>).
@@ -936,12 +936,12 @@
       </ul>
 
       <div class="callout">
-        <strong>What this rules out (and what it leaves open):</strong> Under the stated one-node, same-weight, no-speculation model, ordinary Trainium3 HBM plus ordinary SBUF residency cannot explain 2,200 tok/s; at least one assumption must break (such as the Trainium3SR system pairing Trainium3 for prefill with a dedicated SRAM-based chip for decode, multi-node sharding, speculative decoding, or heavier quantization). Neither this gap nor the bounded observation that holding the full MXFP4 archive simultaneously in SRAM would take at least <strong>583.00 GiB</strong> for weights alone identifies the Trainium3SR system's undisclosed fleet shape, physical SRAM capacity, or Bedrock's internal serving precision.
+        <strong>What this rules out (and what it leaves open):</strong> Under the stated one-node, same-weight, no-speculation model, ordinary Trainium3 HBM plus ordinary SBUF residency cannot explain 2,200 tok/s; at least one assumption must break. AWS confirms Trainium3SR pairs Trainium3 for prefill with SRAM-based decode hardware (<a href="https://www.aboutamazon.com/news/aws/aws-trainium3sr-ai-inference-chip" target="_blank" rel="noopener">About Amazon</a>), and AWS chip VP <strong>Ron Diamant</strong> told <a href="https://www.investing.com/news/stock-market-news/amazon-unveils-new-openweight-ai-model-faster-chip-at-annual-conference-5059340" target="_blank" rel="noopener">Reuters</a> that a <strong>group of SR chips</strong> can collectively hold an entire model on-chip. Keep two scales distinct: one whole public MXFP4 checkpoint in its published form is <strong>~583.00 GiB</strong> of weights, whereas one serial token step touches <strong>~55.76 GiB</strong> of active logical weights. Actual Turbo serving precision, replica chip count, KV placement, and off-chip traffic remain undisclosed.
       </div>
 
       <!-- Figure 3: Bandwidth-Bound Comparison + Trainium3SR System Diagram -->
-      <figure>
-        <div class="vis-card" role="region" aria-label="Zero-baseline bandwidth comparison for 400 and 2,200 tok/s against plain Trainium3 HBM, plus the Trainium3SR system split">
+      <figure id="trainium3sr-group">
+        <div class="vis-card" role="region" aria-label="Zero-baseline bandwidth comparison for 400 and 2,200 tok/s against plain Trainium3 HBM, plus the Trainium3SR system split with a group of SRAM-based decode chips">
           <div class="vis-title">Bandwidth Bound vs. Nominal Plain-Node HBM (TB/s, Zero Baseline)</div>
 
           <div class="sm-row">
@@ -976,8 +976,8 @@
             </div>
             <div class="sys-arr" aria-hidden="true">&rarr;</div>
             <div class="sys-node sram">
-              <strong>Dedicated SRAM Chip (Decode)</strong>
-              Separate SRAM-based decode chip inside the Trainium3SR system (distinct from Trn3 SBUF; fleet shape, SRAM capacity &amp; precision undisclosed)
+              <strong>Group of SRAM Chips (Decode)</strong>
+              SR chip group can collectively hold a model on-chip per AWS VP Ron Diamant (Reuters); distinct from Trn3 SBUF; replica count, precision, KV placement &amp; off-chip traffic undisclosed
             </div>
             <div class="sys-arr" aria-hidden="true">&rarr;</div>
             <div class="sys-node">
@@ -987,7 +987,7 @@
           </div>
         </div>
         <figcaption>
-          <strong>Figure 3.</strong> Top: modeled fresh single-token weight bandwidth (<code>59.87 GB &times; tok/s</code>, TB/s) at AWS's reported 400 and 2,200 tok/s Bedrock claims versus nominal <code>trn3.48xlarge</code> HBM3e peak (78.4 TB/s; AWS Neuron docs). Bottom: the Trainium3SR system pairs Trainium3 for prefill with a dedicated SRAM-based chip for decode over one high-speed scale-out network and unified SDK (<a href="https://www.aboutamazon.com/news/aws/aws-trainium3sr-ai-inference-chip" target="_blank" rel="noopener">About Amazon</a>).
+          <strong>Figure 3.</strong> Top: modeled fresh single-token weight bandwidth (<code>59.87 GB &times; tok/s</code>, TB/s) at AWS's reported 400 and 2,200 tok/s Bedrock claims versus nominal <code>trn3.48xlarge</code> HBM3e peak (78.4 TB/s; AWS Neuron docs). Bottom: the Trainium3SR system pairs Trainium3 for prefill with SRAM-based decode chips over one high-speed scale-out network and unified SDK (<a href="https://www.aboutamazon.com/news/aws/aws-trainium3sr-ai-inference-chip" target="_blank" rel="noopener">About Amazon</a>); AWS chip VP Ron Diamant told <a href="https://www.investing.com/news/stock-market-news/amazon-unveils-new-openweight-ai-model-faster-chip-at-annual-conference-5059340" target="_blank" rel="noopener">Reuters</a> a group of SR chips can collectively hold an entire model on-chip (~583.00 GiB for one published MXFP4 checkpoint vs. ~55.76 GiB active per serial token; actual Turbo precision, replica count, KV placement, and off-chip traffic undisclosed).
         </figcaption>
       </figure>
 
