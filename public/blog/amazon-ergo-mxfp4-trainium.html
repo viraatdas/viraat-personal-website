@@ -23,6 +23,30 @@
   <meta property="twitter:image" content="https://www.viraat.dev/assets/blog/ergo-decode-sharding-static.png">
 
   <style>
+    @font-face {
+      font-family: "et-book";
+      src: url("/assets/fonts/et-book/et-book-roman-line-figures.woff") format("woff");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: "et-book";
+      src: url("/assets/fonts/et-book/et-book-display-italic-old-style-figures.woff") format("woff");
+      font-weight: 400;
+      font-style: italic;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: "et-book";
+      src: url("/assets/fonts/et-book/et-book-bold-line-figures.woff") format("woff");
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
     * {
       margin: 0;
       padding: 0;
@@ -30,25 +54,26 @@
     }
 
     body {
-      font-family: 'Courier New', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-family: et-book, Palatino, "Palatino Linotype", "Palatino LT STD", "Book Antiqua", Georgia, serif;
       background: #ffffff;
       color: #111111;
-      font-size: 14px;
-      line-height: 1.7;
+      font-size: 21px;
+      line-height: 1.45;
       padding: 3rem 1.5rem 5rem;
+      -webkit-font-smoothing: antialiased;
     }
 
     .container {
-      max-width: 720px;
+      max-width: 700px;
       margin: 0 auto;
     }
 
     nav {
-      margin-bottom: 2.75rem;
+      margin-bottom: 2.5rem;
       display: flex;
       align-items: center;
-      gap: 1rem;
-      font-size: 13px;
+      gap: 0.75rem;
+      font-size: 16px;
     }
 
     nav a {
@@ -65,41 +90,43 @@
     }
 
     header {
-      margin-bottom: 2.25rem;
-      padding-bottom: 1.5rem;
+      margin-bottom: 2rem;
+      padding-bottom: 1.25rem;
       border-bottom: 1px solid #e5e5e5;
     }
 
     h1 {
-      font-size: 22px;
-      line-height: 1.35;
-      font-weight: 700;
-      margin-bottom: 0.75rem;
+      font-size: 36px;
+      line-height: 1.18;
+      font-weight: 400;
+      margin-bottom: 0.65rem;
       letter-spacing: -0.01em;
     }
 
     .meta {
-      font-size: 12px;
-      color: #666666;
+      font-size: 15px;
+      color: #555555;
     }
 
     h2 {
-      font-size: 16px;
-      font-weight: 700;
-      margin: 2.5rem 0 0.9rem;
-      padding-bottom: 0.35rem;
+      font-size: 28px;
+      line-height: 1.22;
+      font-weight: 400;
+      margin: 2.5rem 0 0.85rem;
+      padding-bottom: 0.3rem;
       border-bottom: 1px solid #eeeeee;
     }
 
     p {
-      margin-bottom: 1.1rem;
-      color: #1f1f1f;
+      margin-bottom: 1.15rem;
+      color: #111111;
     }
 
     a {
       color: #111111;
       text-decoration: underline;
       text-underline-offset: 2px;
+      text-decoration-thickness: 1px;
     }
 
     a:hover {
@@ -107,17 +134,17 @@
     }
 
     ul {
-      margin: 0.4rem 0 1.2rem 1.25rem;
+      margin: 0.4rem 0 1.25rem 1.35rem;
     }
 
     li {
-      margin-bottom: 0.55rem;
-      color: #1f1f1f;
+      margin-bottom: 0.6rem;
+      color: #111111;
     }
 
     code {
-      font-family: inherit;
-      font-size: 0.92em;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size: 0.76em;
       background: #f5f5f4;
       border: 1px solid #e7e5e4;
       border-radius: 3px;
@@ -128,10 +155,11 @@
     .callout {
       background: #fafaf9;
       border-left: 3px solid #111111;
-      padding: 0.9rem 1.1rem;
-      margin: 1.25rem 0 1.5rem;
-      font-size: 13px;
-      color: #333333;
+      padding: 0.9rem 1.15rem;
+      margin: 1.35rem 0 1.6rem;
+      font-size: 18px;
+      line-height: 1.45;
+      color: #262626;
     }
 
     .callout strong {
@@ -157,9 +185,9 @@
 
     figcaption {
       margin-top: 0.85rem;
-      font-size: 12.5px;
-      line-height: 1.55;
-      color: #444444;
+      font-size: 16px;
+      line-height: 1.45;
+      color: #3f3f46;
     }
 
     /* Mobile-first responsive HTML bar chart (Figure 1) */
@@ -168,17 +196,19 @@
       border: 1px solid #e5e5e4;
       border-radius: 5px;
       padding: 1rem;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     }
 
     .chart-heading {
-      font-size: 13.5px;
+      font-family: et-book, Palatino, "Palatino Linotype", Georgia, serif;
+      font-size: 19px;
       font-weight: 700;
       color: #0f172a;
-      margin-bottom: 0.95rem;
+      margin-bottom: 0.9rem;
     }
 
     .chart-group {
-      margin-bottom: 1.15rem;
+      margin-bottom: 1.1rem;
     }
 
     .chart-group:last-child {
@@ -186,8 +216,8 @@
     }
 
     .chart-label {
-      font-size: 12.5px;
-      font-weight: 700;
+      font-size: 13.5px;
+      font-weight: 600;
       color: #1e293b;
       margin-bottom: 0.4rem;
     }
@@ -207,7 +237,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 700;
       overflow: hidden;
       white-space: nowrap;
@@ -225,7 +255,7 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 0.35rem 0.9rem;
       margin-top: 0.55rem;
-      font-size: 12px;
+      font-size: 13px;
       color: #334155;
     }
 
@@ -257,7 +287,7 @@
       display: flex;
       justify-content: space-between;
       gap: 0.5rem;
-      font-size: 12px;
+      font-size: 13px;
       margin-bottom: 0.25rem;
       color: #1e293b;
     }
@@ -277,7 +307,7 @@
 
     .chart-note {
       margin-top: 0.85rem;
-      font-size: 11.5px;
+      font-size: 12.5px;
       color: #525252;
       line-height: 1.45;
     }
@@ -290,20 +320,21 @@
       justify-content: space-between;
       gap: 0.55rem 0.75rem;
       margin-bottom: 0.75rem;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     }
 
     .gif-controls {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 0.55rem;
+      gap: 0.65rem;
     }
 
     .gif-btn {
       font-family: inherit;
-      font-size: 12px;
-      font-weight: 700;
-      padding: 0.45rem 0.85rem;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 0.42rem 0.85rem;
       border: 1px solid #111111;
       border-radius: 4px;
       background: #111111;
@@ -322,20 +353,20 @@
     }
 
     .fullsize-link {
-      font-size: 12px;
+      font-size: 13px;
       color: #334155;
       white-space: nowrap;
     }
 
     .gif-status {
-      font-size: 12px;
+      font-size: 12.5px;
       color: #525252;
     }
 
     details {
       margin-top: 0.65rem;
-      font-size: 12px;
-      color: #444444;
+      font-size: 15.5px;
+      color: #3f3f46;
     }
 
     summary {
@@ -345,8 +376,8 @@
     }
 
     details ol {
-      margin: 0.5rem 0 0 1.25rem;
-      line-height: 1.5;
+      margin: 0.5rem 0 0 1.35rem;
+      line-height: 1.45;
     }
 
     .table-wrap {
@@ -362,7 +393,8 @@
       width: 100%;
       min-width: 560px;
       border-collapse: collapse;
-      font-size: 12.5px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 13px;
       background: #ffffff;
     }
 
@@ -375,7 +407,7 @@
 
     th {
       background: #fafaf9;
-      font-weight: 700;
+      font-weight: 600;
       color: #111111;
       white-space: nowrap;
     }
@@ -383,6 +415,7 @@
     td.num, th.num {
       text-align: right;
       white-space: nowrap;
+      font-variant-numeric: tabular-nums;
     }
 
     tr:last-child td {
@@ -395,8 +428,8 @@
       margin-top: 3rem;
       padding-top: 1.25rem;
       border-top: 1px solid #e5e5e5;
-      font-size: 12px;
-      color: #666666;
+      font-size: 15px;
+      color: #555555;
       display: flex;
       justify-content: space-between;
       flex-wrap: wrap;
@@ -406,11 +439,24 @@
     @media (max-width: 640px) {
       body {
         padding: 1.75rem 1rem 3.5rem;
-        font-size: 13.5px;
+        font-size: 18.75px;
+        line-height: 1.45;
       }
 
       h1 {
-        font-size: 19px;
+        font-size: 28px;
+      }
+
+      h2 {
+        font-size: 23px;
+      }
+
+      .callout {
+        font-size: 16.5px;
+      }
+
+      figcaption {
+        font-size: 15px;
       }
 
       figure {
@@ -426,7 +472,7 @@
       }
 
       .seg {
-        font-size: 10px;
+        font-size: 11px;
       }
     }
 
