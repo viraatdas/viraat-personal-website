@@ -744,13 +744,13 @@
             <button type="button" class="step-btn secondary" id="pack-next" aria-label="Next step">Next &rarr;</button>
             <a class="gif-link" href="/assets/blog/ergo-mxfp4-packing.gif" target="_blank" rel="noopener">Open 2x GIF (1640&times;960)</a>
           </div>
-          <span class="step-status" id="pack-status">Step 5/6 (paused)</span>
+          <span class="step-status" id="pack-status">Step 1/6 (paused)</span>
         </div>
 
         <div class="vis-card" role="region" aria-label="Interactive 6-step schematic from 17-byte archival MXFP4 block to Trainium3 8x4 SBUF group">
           <div class="step-banner" id="pack-banner">
-            <span id="pack-step-text">5/6 NKI ISA target in SBUF: 8 partitions &times; 4 elems + quadrant scale band</span>
-            <span class="step-pill" id="pack-badge">Documented ISA: nki.isa.nc_matmul_mx</span>
+            <span id="pack-step-text">1/6 Start: 32 contiguous BF16 weights along in (64 bytes)</span>
+            <span class="step-pill" id="pack-badge">Source-audited: quantize_ergo_checkpoint.py</span>
           </div>
 
           <div class="pack-cols">
@@ -820,13 +820,13 @@
             <button type="button" class="step-btn secondary" id="shard-next" aria-label="Next step">Next &rarr;</button>
             <a class="gif-link" href="/assets/blog/ergo-decode-sharding.gif" target="_blank" rel="noopener">Open 2x GIF (1760&times;1100)</a>
           </div>
-          <span class="step-status" id="shard-status">Step 7/8 (paused)</span>
+          <span class="step-status" id="shard-status">Step 1/8 (paused)</span>
         </div>
 
         <div class="vis-card" role="region" aria-label="Interactive 8-step schematic comparing whole-expert EP at B=1 against pack_dec 128-way expert tensor parallelism">
           <div class="step-banner" id="shard-banner">
-            <span id="shard-step-text">7/8 Expert-TP: every expert is split 128 ways (272 KiB ideal / rank)</span>
-            <span class="step-pill" id="shard-badge">Assigned routed GEMMs: 128 / 128 ranks (pack_dec)</span>
+            <span id="shard-step-text">1/8 Single-token decode (B=1): one token enters an MoE layer</span>
+            <span class="step-pill orange" id="shard-badge">Mode A: Whole-Expert EP (B=1)</span>
           </div>
 
           <div class="shard-cols">
@@ -884,7 +884,7 @@
       <h2>4. Adversarial Hardware Comparison: AWS Trainium3 vs. NVIDIA B300 SXM</h2>
 
       <p>
-        Does Trainium3 have an architectural edge over NVIDIA's Blackwell Ultra (<strong>B300 SXM</strong>) on a model like Ergo, or do HBM bandwidth, on-chip SRAM design, and software algorithms tell a more complicated story? Comparing consistent, named SKUs separates hardware physics from vendor marketing. Below we pair AWS's <strong>Trainium3</strong> package and 16-chip <strong><code>trn3.48xlarge</code></strong> node (<a href="https://awsdocs-neuron.readthedocs-hosted.com/en/latest/about-neuron/arch/neuron-hardware/trainium3.html" target="_blank" rel="noopener">AWS Neuron Trn3</a>) directly against NVIDIA's <strong>B300 SXM</strong> (GB110, Compute Capability 10.3) and 8-GPU <strong>HGX B300</strong> baseboard (<a href="https://docs.nvidia.com/reference-architectures/hgx-ai-factory/components/" target="_blank" rel="noopener">NVIDIA HGX AI Factory Ref Table 1</a>, <a href="https://docs.nvidia.com/cuda/archive/13.4.3/cuda-programming-guide/05-appendices/compute-capabilities.html" target="_blank" rel="noopener">CUDA 13.4 Table 32</a>). Note that DGX B300 system datasheets quote 62 TB/s and 2.1 TB usable memory, and GB300 NVL72 is a separate Grace-Blackwell rack; we keep those SKUs distinct throughout.
+        Does Trainium3 have an architectural edge over NVIDIA's Blackwell Ultra (<strong>B300 SXM</strong>) on a model like Ergo, or do HBM bandwidth, on-chip SRAM design, and software algorithms tell a more complicated story? Comparing consistent, named SKUs separates hardware physics from vendor marketing. Below we pair AWS's <strong>Trainium3</strong> package and 16-chip <strong><code>trn3.48xlarge</code></strong> node (<a href="https://awsdocs-neuron.readthedocs-hosted.com/en/latest/about-neuron/arch/neuron-hardware/trainium3.html" target="_blank" rel="noopener">AWS Neuron Trn3</a>) directly against NVIDIA's <strong>B300 SXM</strong> (GB110, Compute Capability 10.3) and 8-GPU <strong>HGX B300</strong> baseboard (<a href="https://docs.nvidia.com/reference-architectures/hgx-ai-factory/components/" target="_blank" rel="noopener">NVIDIA HGX AI Factory Ref Table 1</a>, <a href="https://resources.nvidia.com/en-us-gpu-resources/blackwell-ultra-datasheet?xs=443990" target="_blank" rel="noopener">Blackwell Ultra Datasheet p. 5</a>, <a href="https://docs.nvidia.com/cuda/archive/13.4.3/cuda-programming-guide/05-appendices/compute-capabilities.html" target="_blank" rel="noopener">CUDA 13.4 Table 32</a>). Notably, NVIDIA's own two primary HGX B300 documents specify different figures: the HGX Reference Architecture Table 1 lists nominal 288 GB / up to 8 TB/s per GPU (2,304 GB / up to 64 TB/s per board), while the Blackwell Ultra Datasheet (p. 5) lists 270 GB / 7.7 TB/s per GPU (2.1 TB / 62 TB/s per HGX B300 board). We show both and keep GB300 NVL72 (a separate Grace-Blackwell rack) distinct throughout.
       </p>
 
       <!-- Figure 4: Memory-through-compute representative tile diagram -->
@@ -902,12 +902,12 @@
               <div class="arch-arrow">&darr; DMA / DGE (software-scheduled)</div>
               <div class="arch-stage sram-sw">
                 <strong>Software-Managed SBUF (Per Core)</strong>
-                32 MiB/core (256 MiB/chip), 128 lanes. No hardware L1/L2 cache; compiler/NKI explicitly stages tiles.
+                32 MiB/core (256 MiB/chip), 128 lanes. Compiler/NKI explicitly stages tensor operands (no hardware-managed L1/L2 tensor cache hierarchy).
               </div>
               <div class="arch-arrow">&darr; nc_matmul_mx (8&times;4 MX groups)</div>
               <div class="arch-stage">
                 <strong>TensorE (128&times;128 Systolic Array)</strong>
-                315 TFLOPS/core (2,517 TFLOPS/chip) MXFP4/MXFP8 (upconverts MXFP4 &rarr; MXFP8); 671 TFLOPS BF16.
+                315 TFLOPS/core (2,517 TFLOPS/chip) dense MXFP4/MXFP8 (upconverts MXFP4 &rarr; MXFP8); 671 TFLOPS/chip dense BF16.
               </div>
               <div class="arch-arrow">&darr; Near-memory accumulate</div>
               <div class="arch-stage acc">
@@ -935,7 +935,7 @@
               <div class="arch-arrow">&darr; 5th-Gen Tensor Cores &rarr; TMEM</div>
               <div class="arch-stage acc">
                 <strong>Tensor Cores + Per-SM TMEM Accumulator</strong>
-                Native FP4/FP8/BF16 Tensor Cores (up to 144 PFLOPS FP4 per 8-GPU HGX board); dedicated TMEM holds MMA accumulators.
+                Native FP4/FP8/BF16 Tensor Cores (108 PFLOPS dense FP4 per 8-GPU HGX board; 144 PFLOPS structured-sparse); dedicated TMEM holds MMA accumulators.
               </div>
             </div>
           </div>
@@ -962,17 +962,17 @@
             <tr>
               <td>HBM3e capacity</td>
               <td>144 GiB (~154.6 GB) / <strong>2,304 GiB (~2.47 TB)</strong></td>
-              <td>288 GB / <strong>up to 2,304 GB (2.3 TB)</strong></td>
+              <td>270–288 GB / <strong>2.1–2.30 TB</strong> (Datasheet vs. HGX Ref)</td>
             </tr>
             <tr>
               <td>HBM3e bandwidth (nominal peak)</td>
               <td>4.9 TB/s / <strong>78.4 TB/s</strong> (16 &times; 4.9)</td>
-              <td>Up to 8 TB/s / <strong>up to 64 TB/s</strong> (8 &times; 8)</td>
+              <td>7.7 to up to 8 TB/s / <strong>62 to up to 64 TB/s</strong> (Datasheet vs. HGX Ref)</td>
             </tr>
             <tr>
-              <td>FP4 / MXFP4 Tensor compute (vendor peak)</td>
+              <td>Dense FP4 / MXFP4 Tensor compute (same basis)</td>
               <td>2,517 TFLOPS / <strong>40.3 PFLOPS</strong> (16 chips)</td>
-              <td>Up to 18 PFLOPS (board/8) / <strong>up to 144 PFLOPS</strong> (HGX board)</td>
+              <td>~13.5 PFLOPS (~14 rounded) / <strong>108 PFLOPS dense</strong> (HGX board; 144 PFLOPS is 2:4 sparse)</td>
             </tr>
             <tr>
               <td>On-chip SRAM (different scopes!)</td>
@@ -991,11 +991,11 @@
       <h3>What the Hardware Comparison Actually Shows</h3>
 
       <p>
-        Per package, a single B300 SXM carries nearly <strong>2x the HBM3e capacity</strong> (288 GB vs. ~154.6 GB), <strong>1.63x the HBM3e bandwidth</strong> (8.0 vs. 4.9 TB/s), and far higher peak FP4 compute. At the node level, however, a 16-chip <code>trn3.48xlarge</code> pools roughly the same total HBM3e capacity (~2.47 TB vs. 2.30 TB) and <strong>1.23x the nominal aggregate HBM3e bandwidth</strong> (78.4 TB/s vs. 64 TB/s) of an 8-GPU HGX B300 baseboard, trading far lower prefill compute (40.3 PFLOPS vs. up to 144 PFLOPS) for more aggregate memory bandwidth per node.
+        Per package, a single B300 SXM carries nearly <strong>2x the HBM3e capacity</strong> (288 GB vs. ~154.6 GB), <strong>1.63x the HBM3e bandwidth</strong> (8.0 vs. 4.9 TB/s), and roughly 5.4x the dense FP4 peak (~13.5 PFLOPS vs. 2.52 PFLOPS). At the node level, however, a 16-chip <code>trn3.48xlarge</code> pools roughly the same total HBM3e capacity (~2.47 TB vs. 2.30 TB) and <strong>1.23x the nominal aggregate HBM3e bandwidth</strong> (78.4 TB/s vs. 64 TB/s) of an 8-GPU HGX B300 baseboard, trading lower dense FP4 accelerator peak (40.3 PFLOPS vs. 108 PFLOPS dense; Ergo's top-8 MoE routing is not within-matrix 2:4 structured sparsity, so NVIDIA's 144 PFLOPS sparse headline does not apply, and real mixed-precision prefill speed also depends on BF16 attention, shared-expert GEMMs, and collectives).
       </p>
 
       <p>
-        Comparing on-chip SRAM requires care because the two chips use SRAM differently. Trainium3 gives kernels 256 MiB of explicit, software-managed SBUF per chip (plus 16 MiB PSUM) with no hardware cache coherence; NVIDIA pairs per-SM local memory (up to 228 KB of a 256 KB unified bank on CC 10.3) and TMEM accumulators with a chip-wide hardware-managed L2 cache.
+        Comparing on-chip SRAM requires care because the two chips use SRAM differently. Trainium3 gives kernels 256 MiB of explicit, software-managed SBUF per chip (plus 16 MiB PSUM) rather than a hardware-managed L1/L2 tensor cache hierarchy; NVIDIA pairs per-SM local memory (up to 228 KB of a 256 KB unified bank on CC 10.3) and TMEM accumulators with a chip-wide hardware-managed L2 cache.
       </p>
 
       <h3>A Worked Bandwidth Bound and Natural Experiment</h3>
@@ -1006,7 +1006,7 @@
 
       <ul>
         <li><strong>Plain 16-chip <code>trn3.48xlarge</code> (78.4 TB/s nominal):</strong> reading <code>59.871 GB</code> once takes at least <code>59.871 / 78,400 = 0.764 ms/token</code>, an ideal ceiling of <strong>1,309 tok/s</strong> before collectives, compute, or KV-cache reads.</li>
-        <li><strong>8-GPU HGX B300 (64.0 TB/s nominal):</strong> reading <code>59.871 GB</code> once takes at least <code>59.871 / 64,000 = 0.935 ms/token</code>, an ideal ceiling of <strong>1,069 tok/s</strong> before overhead.</li>
+        <li><strong>8-GPU HGX B300 (64.0 TB/s optimistic HGX Ref ceiling; 62.0 TB/s Datasheet):</strong> reading <code>59.871 GB</code> once takes at least <code>59.871 / 64,000 = 0.935 ms/token</code> (1,069 tok/s ideal) at 64 TB/s, or <code>0.966 ms/token</code> (1,035 tok/s ideal) at 62 TB/s, before overhead.</li>
         <li><strong>AWS Bedrock Trainium3 (&gt;400 output tok/s, vendor claim):</strong> under single-token, single-copy HBM reads with no speculative decoding or reuse, 400 tok/s requires <code>59.871 GB &times; 400 =</code> <strong>23.95 TB/s</strong> (~30.5% of one <code>trn3.48xlarge</code>'s 78.4 TB/s nominal bandwidth) (<a href="https://www.aboutamazon.com/amazon-ergo" target="_blank" rel="noopener">About Amazon</a>).</li>
         <li><strong>AWS Bedrock Turbo on Trainium3 + Trainium3SR (up to 2,200 output tok/s, vendor claim):</strong> AWS states Trainium3 handles prefill while a separate SRAM-based companion chip handles decode (<a href="https://www.aboutamazon.com/news/aws/aws-trainium3sr-ai-inference-chip" target="_blank" rel="noopener">AWS Trainium3SR</a>). At 2,200 tok/s, a 78.4 TB/s HBM budget allows at most <strong>35.6 GB per emitted token</strong> (<code>78,400 / 2,200</code>), versus <strong>59.87 GB</strong> in our one-token ledger (131.7 TB/s required if streamed raw). Under the stated one-node, same-weight, no-other-traffic model, at least <strong>~24.2 GB/token (~40%)</strong> of those reads must be avoided or amortized, or aggregate bandwidth/node count must rise.</li>
       </ul>
@@ -1018,7 +1018,7 @@
       <h3>Published Workloads and the NVIDIA Same-Hardware Control</h3>
 
       <p>
-        On launch day, there is <strong>no published matched end-to-end Ergo MXFP4 benchmark comparing B300 SXM directly against Trainium3</strong>. In the co-authored <a href="https://lmsys.org/blog/2026-12-01-amazon-ergo/" target="_blank" rel="noopener">LMSYS / SGLang / NVIDIA launch blog</a>, B300 appears for a kernel-level optimization (a gather-free route finalize that halves per-layer finalize time on B300 at 448 tokens), while full end-to-end AgentX throughput curves are reported on <strong>GB300 NVL72</strong> (a distinct Grace-Blackwell rack, peaking at <code>43,874 tok/s/GPU</code> and <code>378.0 tok/s/user</code> at <code>c=1</code>, defined as <code>1 / p90 ITL</code> and not directly comparable to AWS's unspecified-methodology &gt;400 tok/s).
+        On launch day, there is <strong>no published matched end-to-end Ergo MXFP4 benchmark comparing B300 SXM directly against Trainium3</strong>. In the co-authored <a href="https://lmsys.org/blog/2026-12-01-amazon-ergo/" target="_blank" rel="noopener">LMSYS / SGLang / NVIDIA launch blog</a>, B300 appears for a kernel-level optimization (a gather-free route finalize that halves per-layer finalize time on B300 at 448 tokens), while full end-to-end AgentX throughput curves are reported on <strong>GB300 NVL72</strong> (a distinct Grace-Blackwell rack, reaching <code>43,874 total processed tok/s/GPU</code> including cached input tokens at <code>c=64</code>, and <code>378.0 tok/s/user</code> at <code>c=1</code>, defined as <code>1 / p90 ITL</code> and not directly comparable to AWS's unspecified-methodology &gt;400 tok/s).
       </p>
 
       <p>
@@ -1069,7 +1069,7 @@
         var dot = document.createElement('span'); dot.className = 'dot'; pDots.appendChild(dot);
       }
 
-      var pStep = 4, pTimer = null;
+      var pStep = 0, pTimer = null;
       function renderPack() {
         var st = packSteps[pStep];
         document.getElementById('pack-step-text').textContent = st.text;
@@ -1142,7 +1142,7 @@
         var sdot = document.createElement('span'); sdot.className = 'dot'; sDots.appendChild(sdot);
       }
 
-      var sStep = 6, sTimer = null;
+      var sStep = 0, sTimer = null;
       function renderShard() {
         var st = shardSteps[sStep];
         document.getElementById('shard-step-text').textContent = st.text;
