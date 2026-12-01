@@ -455,8 +455,8 @@
       <p>
         Inside a Mixture-of-Experts (MoE) language model like Amazon's open-weights
         <a href="https://huggingface.co/Amazon-FMR/Ergo" target="_blank" rel="noopener">Amazon-FMR/Ergo</a>,
-        each layer replaces one giant feed-forward block with <strong>256 smaller neural networks called experts</strong>.
-        For every token the model processes, a lightweight <strong>router</strong> selects <strong>8 of those 256 routed experts</strong> to run, while one additional <strong>shared expert</strong> always runs for every token alongside the model's attention layers.
+        in 63 of Ergo's 64 layers, the feed-forward block contains <strong>256 smaller neural networks called experts</strong>.
+        For every token in each of those layers, a lightweight <strong>router</strong> selects <strong>8 of those 256 routed experts</strong> to run, while one additional <strong>shared expert</strong> always runs for every token alongside the model's attention layers.
       </p>
 
       <p>
