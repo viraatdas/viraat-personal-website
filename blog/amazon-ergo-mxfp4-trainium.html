@@ -248,8 +248,40 @@
     .sm-fill { height: 100%; border-radius: 2px; }
     .sm-fill.trn { background: #2563eb; }
     .sm-fill.nv { background: #15803d; }
+    .sm-fill.tpu { background: #0891b2; }
+    .sm-fill.t4 {
+      background: repeating-linear-gradient(
+        -45deg,
+        #7c3aed,
+        #7c3aed 6px,
+        #a78bfa 6px,
+        #a78bfa 12px
+      );
+    }
     .sm-fill.warn { background: #ea580c; }
     .sm-fill.slate { background: #64748b; }
+    .seg-kv-fp8 { background: #0891b2; color: #ffffff; }
+    .seg-kv-bf16 { background: #dc2626; color: #ffffff; }
+    .seg-kv-cptc { background: #7c3aed; color: #ffffff; }
+    .status-pill {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 0.06rem 0.36rem;
+      border-radius: 3px;
+      margin-left: 0.3rem;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+    .status-pill.ship { background: #dcfce7; color: #166534; }
+    .status-pill.noport { background: #e0f2fe; color: #075985; }
+    .status-pill.target { background: #f3e8ff; color: #6b21a8; border: 1px dashed #a855f7; }
+    .bw-sub {
+      font-size: 11px;
+      color: #475569;
+      margin-top: 2px;
+      line-height: 1.35;
+    }
 
     /* Crisp responsive SVG container */
     .svg-box svg { display: block; width: 100%; height: auto; }
@@ -1293,6 +1325,135 @@
       <p>
         Declaring a "winner" from mismatched workloads would be dishonest. A genuinely paired B300 SXM vs. Trainium3 result would require the <strong>same checkpoint</strong> (<code>Amazon-FMR/Ergo</code> MXFP4), <strong>same prompt/context length</strong>, <strong>same concurrency/batch</strong>, <strong>same draft policy</strong> (either both without DSpark or both with it), and the <strong>same per-user decode metric</strong> (such as p50/p90 inter-token latency alongside TTFT).
       </p>
+
+      <h2 id="trainium4">5. What Sets Trainium4 Apart for Ergo, and How Google TPU 8i/8i Max and NVIDIA Blackwell Compare</h2>
+
+      <p>
+        <strong>At 1M context, Ergo's KV cache can outgrow its active weights, and that is the exact regime AWS Trainium4 targets.</strong> In single-token decode (<code>B = 1</code>), Ergo's logical active weight ledger is <strong>55.76 GiB</strong> (<code>39.03 GiB</code> non-routed + <code>16.73 GiB</code> top-8 routed). Across Ergo's 16 global NoPE GQA layers (<code>2</code> K/V tensors &times; <code>8</code> KV heads &times; <code>128</code> head dim), global KV adds <strong>64 KiB per history token in BF16</strong> or <strong>32 KiB in FP8</strong> (the 48 SWA-512 layers stay bounded at 512 tokens). At <code>1,048,576</code> tokens (1M), global KV alone reaches <strong>64.00 GiB in BF16</strong>, overtaking the 55.76 GiB active weight ledger at <strong>~914k tokens</strong> and lifting combined logical bytes to <strong>119.76 GiB</strong> (<code>128.59 GB</code>). With <strong>FP8 KV</strong> (used in LMSYS's AgentX release), 1M global KV is <strong>32.00 GiB</strong> (<code>87.76 GiB</code> / <code>94.23 GB</code> combined), so <code>B = 1</code> global KV never crosses active weights inside 1M. Both figures are one-scan logical byte ledgers, not measured HBM traffic or speed forecasts.
+      </p>
+
+      <!-- Figure 8: Short vs 1M Context Byte Ledger + Common-Unit Per-Package Bandwidth Comparison (360px-safe) -->
+      <figure>
+        <div class="vis-card" role="region" aria-label="Ergo single-token logical bytes at short vs 1M context and per-package HBM bandwidth across Trainium3, NVIDIA B300 SXM, Google TPU 8i/8i Max, and Trainium4 H2 2027 target">
+          <div class="vis-title">Ergo Logical Bytes (Short vs. 1M Context) &amp; Per-Package HBM Bandwidth</div>
+
+          <div class="chart-group">
+            <div class="chart-label">A. Single-Token Logical Weights + Global KV (GiB, Zero Baseline)</div>
+
+            <div class="cmp-row">
+              <div class="cmp-head">
+                <span>Short context (~0K): 39.03 non-routed + 16.73 routed</span>
+                <strong>55.76 GiB</strong>
+              </div>
+              <div class="stack-bar" aria-hidden="true">
+                <div class="seg seg-attn" style="width:32.59%">39.0</div>
+                <div class="seg seg-routed" style="width:13.97%">16.7</div>
+              </div>
+            </div>
+
+            <div class="cmp-row">
+              <div class="cmp-head">
+                <span>1M context + <strong>FP8 KV</strong> (LMSYS AgentX; no B=1 crossover)</span>
+                <strong>87.76 GiB</strong>
+              </div>
+              <div class="stack-bar" aria-hidden="true">
+                <div class="seg seg-routed" style="width:46.56%">55.8 wt</div>
+                <div class="seg seg-kv-fp8" style="width:26.72%">32.0 FP8 KV</div>
+              </div>
+            </div>
+
+            <div class="cmp-row">
+              <div class="cmp-head">
+                <span>1M context + <strong>BF16 KV</strong> (crosses weights at ~914k tokens)</span>
+                <strong>119.76 GiB</strong>
+              </div>
+              <div class="stack-bar" aria-hidden="true">
+                <div class="seg seg-routed" style="width:46.56%">55.8 wt</div>
+                <div class="seg seg-kv-bf16" style="width:53.44%">64.0 BF16 KV</div>
+              </div>
+            </div>
+
+            <div class="cmp-row">
+              <div class="cmp-head">
+                <span>Illustrative 3.5&times; KV cut on BF16 (not shown on Ergo: ~1.62&times; total)</span>
+                <strong>74.05 GiB</strong>
+              </div>
+              <div class="stack-bar" aria-hidden="true">
+                <div class="seg seg-routed" style="width:46.56%">55.8 wt</div>
+                <div class="seg seg-kv-cptc" style="width:15.27%">18.3</div>
+              </div>
+            </div>
+          </div>
+
+          <hr class="chart-divider">
+
+          <div class="chart-group">
+            <div class="chart-label">B. Per-Package HBM Bandwidth (TB/s, Zero Baseline) &amp; Normalized Bytes/BW Floor*</div>
+
+            <div class="sm-row">
+              <div class="sm-lbl">
+                <span><strong>AWS Trainium3</strong> (1 chip)<span class="status-pill ship">Shipping</span></span>
+                <strong>4.9 TB/s</strong>
+              </div>
+              <div class="sm-track"><div class="sm-fill trn" style="width:20.0%"></div></div>
+              <div class="bw-sub">144 GiB HBM &middot; Normalized bytes/BW: 12.2 ms short / 19.2 ms 1M FP8 / 26.2 ms 1M BF16 &middot; Bedrock &gt;400 tok/s (Trn3SR Turbo preview)</div>
+            </div>
+
+            <div class="sm-row">
+              <div class="sm-lbl">
+                <span><strong>NVIDIA B300 SXM</strong> (1 GPU)<span class="status-pill ship">Shipping</span></span>
+                <strong>7.7&ndash;8.0 TB/s</strong>
+              </div>
+              <div class="sm-track"><div class="sm-fill nv" style="width:32.7%"></div></div>
+              <div class="bw-sub">270&ndash;288 GB HBM &middot; Normalized bytes/BW (8.0): 7.5 / 11.8 / 16.1 ms &middot; Measured Ergo MegaMoE + DSpark on 8&times; GB300</div>
+            </div>
+
+            <div class="sm-row">
+              <div class="sm-lbl">
+                <span><strong>Google TPU 8i</strong> (1 chip)<span class="status-pill noport">Announced &middot; No Ergo port</span></span>
+                <strong>8.60 TB/s</strong>
+              </div>
+              <div class="sm-track"><div class="sm-fill tpu" style="width:35.1%"></div></div>
+              <div class="bw-sub">288 GB HBM, 384 MB VMEM &middot; Normalized bytes/BW: 7.0 / 11.0 / 15.0 ms &middot; 1 Ergo global layer @1M = 2 GiB FP8 / 4 GiB BF16 (&gt;384 MB VMEM)</div>
+            </div>
+
+            <div class="sm-row">
+              <div class="sm-lbl">
+                <span><strong>Google TPU 8i Max</strong> (2-chip pkg)<span class="status-pill noport">Announced &middot; No Ergo port</span></span>
+                <strong>17.20 TB/s</strong>
+              </div>
+              <div class="sm-track"><div class="sm-fill tpu" style="width:70.2%"></div></div>
+              <div class="bw-sub">HBM capacity undisclosed, 768 MB VMEM &middot; Normalized bytes/BW: 3.5 / 5.5 / 7.5 ms &middot; Dual 8i package (Nov 2026); no claimed native Ergo result</div>
+            </div>
+
+            <div class="sm-row">
+              <div class="sm-lbl">
+                <span><strong>AWS Trainium4</strong> (1 chip)<span class="status-pill target">H2 2027 Target</span></span>
+                <strong>~24.5 TB/s*</strong>
+              </div>
+              <div class="sm-track"><div class="sm-fill t4" style="width:100%"></div></div>
+              <div class="bw-sub">~288 GiB* target (conditional on 5&times; BW / 2&times; cap being per-chip) &middot; Normalized bytes/BW: 2.4 / 3.9 / 5.3 ms &middot; Unshipped vendor target</div>
+            </div>
+          </div>
+
+          <div class="chart-note">
+            *None of these single packages fits Ergo's full 583.00 GiB MXFP4 checkpoint alone; normalized <code>bytes / bandwidth</code> floors (59.87 / 94.23 / 128.59 GB) compare silicon bandwidth in a common unit, not single-device deployments. Trainium4's ~24.5 TB/s and ~288 GiB are arithmetic extrapolations conditional on AWS's 5&times;/2&times; multipliers being per-chip, not vendor-published absolute specs. Sources: Ergo ledger; <a href="https://www.aboutamazon.com/news/aws/aws-trainium3sr-ai-inference-chip" target="_blank" rel="noopener">AWS Dec 1</a>; <a href="https://arxiv.org/abs/2611.22019" target="_blank" rel="noopener">arXiv:2611.22019</a>; <a href="https://cloud.google.com/blog/products/compute/tpu-8t-and-tpu-8i-technical-deep-dive" target="_blank" rel="noopener">Google TPU 8i</a>, <a href="https://cloud.google.com/blog/topics/ai-infrastructure/tpu-8tx-and-tpu-8i-max" target="_blank" rel="noopener">8i Max</a> &amp; <a href="https://cloud.google.com/tpu" target="_blank" rel="noopener">TPU status</a>; NVIDIA B300 docs &amp; <a href="https://lmsys.org/blog/2026-12-01-amazon-ergo/" target="_blank" rel="noopener">LMSYS</a>.
+          </div>
+        </div>
+        <figcaption>
+          <strong>Figure 8.</strong> Top: Ergo single-token logical bytes across short and 1M contexts, showing both FP8 and BF16 global KV plus the illustrative 3.5&times; BF16 KV bound. Bottom: per-package HBM bandwidth on a zero baseline, separating shipping silicon with measured Ergo runs, announced TPU silicon with no claimed Ergo port, and AWS's unshipped H2 2027 Trainium4 target.
+        </figcaption>
+      </figure>
+
+      <ul>
+        <li><strong>AWS Trainium4 (H2 2027 vendor target, not shipping):</strong> Today's launch Ergo deployments run on Trainium3 and the Trainium3SR system. For <strong>Trainium4</strong> (H2 2027), <a href="https://www.aboutamazon.com/news/aws/aws-trainium3sr-ai-inference-chip" target="_blank" rel="noopener">Amazon's December 1 announcement</a> targets <strong>5&times; memory bandwidth</strong>, <strong>2&times; memory capacity</strong>, and <strong>10&times; compute</strong> over Trainium3 (conditional on those 5&times;/2&times; multipliers being per-chip, an arithmetic extrapolation gives ~24.5 TB/s and ~288 GiB per chip, distinct from vendor-published absolute specs). The concrete architectural differentiator is hardware-decoded <strong>Computed Permutation Trellis Coding (CPTC)</strong>: as detailed in <a href="https://arxiv.org/abs/2611.22019" target="_blank" rel="noopener">arXiv:2611.22019 &sect;5.1</a> (Muhammed Fatih Bal&inodot;n), Trainium4 places a <strong>timing-closed 1&ndash;6 bit CPTC decoder in the stationary-weight load path between SBUF and the systolic array</strong>, backed by a <strong>programmable 64-byte table</strong> sized for <strong>FP4 throughput at &le;4 bits</strong> and <strong>FP8 throughput at &le;6 bits</strong>. Amazon reports CPTC cut KV cache <strong>3.5&times;</strong> in internal tests without disclosing the test model, context length, or baseline KV precision, and has not claimed CPTC was demonstrated on Ergo. Moreover, the released <code>Amazon-FMR/Ergo</code> checkpoint is <strong>packed MXFP4</strong>, not a pre-encoded CPTC checkpoint; an Ergo-specific CPTC conversion requires quality and serving validation. Even illustratively applying a 3.5&times; cut to Ergo's <strong>BF16</strong> 1M global KV (<code>64.00 &rarr; 18.29 GiB</code>) leaves the <code>55.76 GiB</code> active weights untouched, shrinking combined logical bytes from <code>119.76</code> to <code>74.05 GiB</code> (only <strong>~1.62&times;</strong>, or <strong>~1.35&times;</strong> if applied to <code>32.00 GiB</code> FP8 KV), which is a byte bound rather than an inference-speed claim. KV compression itself is not unique to AWS (Google Research's TurboQuant compresses KV caches and NVIDIA already serves FP8 KV); CPTC is specifically AWS's hardware-decoded trellis approach.</li>
+        <li><strong>Google TPU 8i &amp; TPU 8i Max (announced silicon; no claimed native Ergo result):</strong> In Google's <a href="https://cloud.google.com/blog/products/compute/tpu-8t-and-tpu-8i-technical-deep-dive" target="_blank" rel="noopener">TPU 8t/8i deep dive</a> (Apr 22, 2026) and <a href="https://cloud.google.com/blog/topics/ai-infrastructure/tpu-8tx-and-tpu-8i-max" target="_blank" rel="noopener">TPU 8tx/8i Max post</a> (Nov 9, 2026) (with <a href="https://cloud.google.com/tpu" target="_blank" rel="noopener"><code>cloud.google.com/tpu</code></a> listing 8i as &ldquo;Coming soon&rdquo; and Ironwood generally available), a single <strong>TPU 8i</strong> specifies <strong>8.601 TB/s</strong> HBM bandwidth, <strong>288 GB</strong> HBM, and <strong>384 MB</strong> on-chip VMEM (<code>10.1 PFLOPS</code> FP4). Testing that SRAM spec against Ergo's checkpoint gives it concrete bounds: even <strong>one</strong> of Ergo's 16 global layers at 1,048,576 tokens holds <strong>2 GiB (FP8)</strong> or <strong>4 GiB (BF16)</strong> of K/V, above an entire 8i chip's 384 MB VMEM. One 8i scratchpad holds tiles or slices while whole-layer residency requires sharding across devices (never 64 GiB inside one chip's VMEM). On-chip, Google's <strong>Collectives Acceleration Engine (CAE)</strong> accelerates reductions and synchronization (5&times; lower on-chip collective latency), whereas the <strong>Boardfly</strong> ICI topology cuts 1,024-chip pod diameter from 16 hops (3D torus) to 7 hops, reducing all-to-all hops relevant to top-8 routed expert exchanges depending on placement. <strong>TPU 8i Max</strong> combines two 8i chips in one package, doubling HBM bandwidth (<strong>17.202 TB/s</strong>), VMEM (<strong>768 MB</strong>), and compute (HBM capacity undisclosed in the launch post). While Google's serving stack (<a href="https://docs.cloud.google.com/tpu/docs/pytorch-on-tpu" target="_blank" rel="noopener">PyTorch on TPU</a> / vLLM-TorchTPU) supports PyTorch models and generic FP4 formats, format support alone is not an Ergo port, and there is no claimed native Ergo result on TPU 8i or 8i Max.</li>
+        <li><strong>NVIDIA Blackwell Ultra (B300 SXM vs. GB300 NVL72; measured Ergo software path today):</strong> Keep <strong>B300 SXM / HGX B300</strong> (<code>7.7&ndash;8.0 TB/s</code>, <code>270&ndash;288 GB</code> per GPU) distinct from rack-scale <strong>GB300 NVL72</strong> runs. Unlike Trainium4 (H2 2027 target) and TPU 8i/8i Max (announced, no Ergo port), <a href="https://lmsys.org/blog/2026-12-01-amazon-ergo/" target="_blank" rel="noopener">LMSYS</a> provides workload-matched Ergo MXFP4 evidence on shipping hardware today: on <strong>8&times; GB300</strong> (same synthetic <code>bs=32</code>, <code>135K</code> decode with DSpark), enabling fused <strong>MegaMoE</strong> (<code>--moe-a2a-backend megamoe</code>, fusing dispatch, non-gated ReLU&sup2; W4A8 MXFP4 grouped GEMMs, per-expert RMSNorm, and combine over NVLink symmetric memory) raised throughput from <strong>1,243 to 2,116 tok/s</strong> (+70% on unchanged silicon), alongside FP8 KV caching in AgentX and DSpark (<code>8.70 &rarr; 3.78 ms/tok</code> at <code>bs=1</code>).</li>
+      </ul>
+
+      <div class="callout">
+        <strong>How to compare next-generation claims honestly:</strong> When Trainium4 ships in H2 2027, or if native Ergo ports land on TPU 8i/8i Max, hold every claim to three matched controls: (1) identical <code>Amazon-FMR/Ergo</code> MXFP4 checkpoint, context lengths (short vs. 135K vs. 1M), concurrency, and speculative-decoding policy; (2) explicit KV cache format (BF16 vs. FP8 vs. CPTC/TurboQuant) paired with long-context task quality at that exact compression ratio; and (3) common per-user latency (p50/p90 ITL + TTFT) alongside rack- and watt-normalized throughput, keeping unshipped targets separate from measured shipping silicon.
+      </div>
 
       <section class="methods-box" id="methods">
         <h2>Methods, Full Byte Ledger &amp; Public-Source Limits</h2>
